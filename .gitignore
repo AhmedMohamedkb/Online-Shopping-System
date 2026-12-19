@@ -1,0 +1,32 @@
+# Python
+__pycache__/
+*.pyc
+
+# NOVA: Python environment (built on each computer) and private data
+01_NOVA_App/01_Application/05_python-env/
+01_NOVA_App/01_Application/04_data/users.json
+01_NOVA_App/01_Application/04_data/context.json
+01_NOVA_App/01_Application/04_data/faces.json
+01_NOVA_App/01_Application/04_data/experiments/
+01_NOVA_App/01_Application/04_data/gesture_dataset/
+01_NOVA_App/01_Application/04_data/product_dataset/
+01_NOVA_App/01_Application/04_data/*.npz
+01_NOVA_App/01_Application/04_data/camera_changed.tmp
+
+# Unity: folders Unity rebuilds by itself
+02_NOVA_AR_Unity/Library/
+02_NOVA_AR_Unity/Temp/
+02_NOVA_AR_Unity/Logs/
+02_NOVA_AR_Unity/UserSettings/
+02_NOVA_AR_Unity/QCAR/
+02_NOVA_AR_Unity/obj/
+02_NOVA_AR_Unity/*.csproj
+02_NOVA_AR_Unity/*.sln
+
+# Zip / rar copies (too big for GitHub)
+04_Archives/
+
+# Office lock files and Windows leftovers
+~$*
+Thumbs.db
+desktop.ini

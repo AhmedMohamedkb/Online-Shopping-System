@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<QCARConfig>
+  <Tracking>
+    <ImageTarget name="cable" size="0.300000 0.210000" />
+    <ImageTarget name="charger" size="0.300000 0.210000" />
+    <ImageTarget name="headphones" size="0.300000 0.210000" />
+    <ImageTarget name="tv" size="0.300000 0.210000" />
+    <ImageTarget name="watch" size="0.300000 0.210000" />
+    <ImageTarget name="mouse" size="0.300000 0.210000" />
+    <ImageTarget name="laptop" size="0.300000 0.210000" />
+    <ImageTarget name="phone" size="0.300000 0.210000" />
+    <ImageTarget name="platform" size="0.300000 0.210000" />
+    <ImageTarget name="nova_card" size="0.300000 0.210000" />
+  </Tracking>
+</QCARConfig>

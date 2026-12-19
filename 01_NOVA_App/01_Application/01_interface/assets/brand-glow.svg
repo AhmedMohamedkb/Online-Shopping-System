@@ -1,0 +1,12 @@
+<svg overflow="visible" width="1220" height="760" viewBox="0 0 1220 760" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Brand glow" filter="url(#filter0_f_0_1376)">
+<ellipse cx="610" cy="380" rx="490" ry="260" fill="#ECE8FF"/>
+</g>
+<defs>
+<filter id="filter0_f_0_1376" x="0" y="0" width="1220" height="760" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/>
+<feGaussianBlur stdDeviation="60" result="effect1_foregroundBlur_0_1376"/>
+</filter>
+</defs>
+</svg>

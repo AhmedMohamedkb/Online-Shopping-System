@@ -1,0 +1,14 @@
+<svg overflow="visible" width="240" height="200" viewBox="0 0 240 200" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Illustration/Phone">
+<path id="Vector" d="M146 8H94C85.1634 8 78 15.1634 78 24V176C78 184.837 85.1634 192 94 192H146C154.837 192 162 184.837 162 176V24C162 15.1634 154.837 8 146 8Z" fill="#2A2740"/>
+<path id="Vector_2" d="M146 20H94C89.0294 20 85 24.0294 85 29V171C85 175.971 89.0294 180 94 180H146C150.971 180 155 175.971 155 171V29C155 24.0294 150.971 20 146 20Z" fill="url(#paint0_linear_0_9)"/>
+<path id="Vector_3" d="M130 13H110C108.895 13 108 13.8954 108 15C108 16.1046 108.895 17 110 17H130C131.105 17 132 16.1046 132 15C132 13.8954 131.105 13 130 13Z" fill="#1B1930"/>
+<path id="Vector_4" d="M110 82L120 91M120 91L130 100L120 109V91ZM120 91V73L130 82L120 91ZM120 91L110 100" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" stroke="#F4F2FF"/>
+</g>
+<defs>
+<linearGradient id="paint0_linear_0_9" x1="85" y1="20" x2="202.508" y2="71.4098" gradientUnits="userSpaceOnUse">
+<stop stop-color="#2B2160"/>
+<stop offset="1" stop-color="#7B66FF"/>
+</linearGradient>
+</defs>
+</svg>

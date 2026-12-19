@@ -1,0 +1,204 @@
+/* The main look of the NOVA store. themes.css changes the colors per style; simple.css styles the simple screens. */
+
+/* Design tokens: the colors, corner sizes and fonts from the Figma design (Light mode) */
+:root {
+  --surface: #f4f3f9; --raised: #ffffff; --sunken: #eae8f2; --night: #110e26;  /* page, cards, wells, dark panels */
+  --content: #17142c; --secondary: #514c6b; --border: #dad7e6;  /* text, secondary text, lines */
+  --action: #4c2ee0; --on-action: #ffffff; --action-subtle: #ece8ff;  /* main purple and its light version */
+  --live: #0a7650; --live-subtle: #ddf5ea; --warning: #8a4f00; --warning-subtle: #fff0d6;  /* green "OK" and amber "warning" */
+  --flare: #ffb238; --glow: #a190ff; --on-night: #f4f2ff; --on-night-2: #b9b3d9;  /* pinch amber, glow, text on dark panels */
+  --r-md: 14px; --r-lg: 22px; --r-xl: 32px;  /* corner rounding */
+  --display: 'Bricolage Grotesque', system-ui, sans-serif;  /* titles font */
+  --text: 'Instrument Sans', system-ui, sans-serif;  /* body font */
+  --mono: 'Geist Mono', ui-monospace, monospace;  /* small labels font */
+}
+
+* { box-sizing: border-box; }  /* sizes include padding and border */
+html, body { margin: 0; height: 100%; }
+body {
+  background: var(--surface); color: var(--content); font: 400 16px/24px var(--text);
+  overflow: hidden; -webkit-font-smoothing: antialiased;  /* no scroll bars: the page is scaled to fit */
+}
+img { display: block; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: left; }  /* plain buttons, styled below */
+p, h1, h2, h3 { margin: 0; }
+
+/* Text styles */
+.t-title { font: 700 40px/46px var(--display); letter-spacing: -0.6px; }  /* page title */
+.t-display { font: 700 64px/68px var(--display); letter-spacing: -1.6px; }  /* very large title */
+.t-headline { font: 600 24px/30px var(--display); letter-spacing: -0.12px; }  /* section title */
+.t-price { font: 700 22px/28px var(--display); letter-spacing: -0.11px; }  /* prices */
+.t-card { font: 600 18px/24px var(--text); }  /* card title */
+.t-strong { font: 600 16px/24px var(--text); }  /* bold body text */
+.t-label { font: 600 14px/20px var(--text); }  /* small bold text */
+.t-caption { font: 500 13px/18px var(--text); color: var(--secondary); }  /* small grey text */
+.t-hint { font: 500 12px/16px var(--mono); letter-spacing: 0.24px; color: var(--secondary); }  /* tiny hint */
+.t-readout { font: 600 12px/16px var(--mono); letter-spacing: 0.72px; text-transform: uppercase; color: var(--action); }  /* small upper-case caption */
+.muted { color: var(--secondary); }  /* grey text */
+.icon { width: 20px; height: 20px; flex: none; }  /* icon box */
+.icon svg { width: 100%; height: 100%; display: block; }  /* the SVG fills it */
+
+/* App frame: the 1440×960 design canvas, scaled to fit the window (see fit() in app.js) */
+#app { position: absolute; left: 0; top: 0; width: 1440px; height: 960px; transform-origin: 0 0; display: flex; flex-direction: column; overflow: hidden; }
+.brand-glow { position: absolute; left: 39%; top: -300px; width: 980px; height: 520px; pointer-events: none;  /* soft purple glow at the top */
+  background: radial-gradient(closest-side, rgba(161, 144, 255, .35), rgba(161, 144, 255, 0)); filter: blur(30px); }
+main { position: relative; flex: 1; overflow: hidden; padding: 16px 48px 0; }  /* the screen area between header and footer */
+.screen { height: 100%; }
+.screen.enter { animation: enter .25s ease; }  /* a new screen fades in */
+@keyframes enter { from { opacity: 0; transform: translateY(6px); } }  /* fade in and rise a little */
+
+/* Header */
+header { position: relative; z-index: 2; padding: 10px 24px 0; }
+.utility { display: flex; justify-content: space-between; align-items: center; padding: 0 8px 6px; }
+.privacy { display: flex; gap: 8px; align-items: center; background: var(--raised); border: 1px solid var(--border);  /* privacy pill */
+  border-radius: 999px; padding: 5px 12px; font: 600 12px/16px var(--mono); letter-spacing: .72px; text-transform: uppercase; color: var(--live); }
+.privacy .icon { width: 16px; height: 16px; }
+.privacy.off { color: var(--secondary); }
+.glass-bar { display: flex; align-items: center; gap: 8px; height: 68px; padding: 0 12px 0 16px; border-radius: 20px;  /* the frosted top bar */
+  background: rgba(255, 255, 255, .92); border: 1px solid var(--border); box-shadow: 0 8px 24px rgba(23, 20, 43, .08); backdrop-filter: blur(12px); }
+.logo { display: flex; gap: 12px; align-items: center; margin-right: 20px; }  /* logo and name */
+.logo img { width: 40px; height: 40px; }
+.logo b { display: block; font: 700 24px/26px var(--display); letter-spacing: .96px; }
+.logo small { display: block; font: 500 12px/16px var(--text); color: var(--secondary); }
+.nav { display: flex; gap: 2px; }
+.nav-item { height: 44px; padding: 0 14px; display: flex; align-items: center; gap: 10px; border-radius: 999px; font: 600 14px/20px var(--text); }  /* menu button */
+.nav-item.current { background: var(--action-subtle); color: var(--action); }  /* the page we are on */
+.spacer { flex: 1; }  /* pushes the next items to the right */
+.status-pill { display: flex; align-items: center; gap: 10px; padding: 7px 16px 7px 8px; border-radius: 999px; background: var(--sunken); min-width: 0; }  /* camera / hand status */
+.status-pill .tile { position: relative; width: 34px; height: 34px; border-radius: 999px; background: var(--raised); display: grid; place-items: center; }
+.status-pill .tile .dot { position: absolute; top: 0; right: 0; width: 10px; height: 10px; border-radius: 50%; background: var(--live); border: 2px solid var(--raised); display: none; }  /* green "live" dot */
+.status-pill b { display: block; font: 600 14px/20px var(--text); }
+.status-pill small { display: block; max-width: 250px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 500 12px/16px var(--mono); letter-spacing: .24px; color: var(--secondary); }
+.status-pill.live { background: var(--live-subtle); } .status-pill.live b { color: var(--live); } .status-pill.live .dot { display: block; }  /* hand seen: green */
+.status-pill.warn { background: var(--warning-subtle); } .status-pill.warn b { color: var(--warning); }  /* no hand: amber */
+
+/* Buttons: the label always names its gesture */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; height: 44px; padding: 0 18px;
+  border-radius: 999px; font: 600 14px/20px var(--text); white-space: nowrap; transition: transform .12s, box-shadow .12s; }
+.btn.lg { height: 56px; padding: 0 28px; font-size: 16px; line-height: 24px; }  /* large button */
+.btn.lg .icon { width: 24px; height: 24px; }
+.btn.primary { background: var(--action); color: var(--on-action); }  /* filled purple */
+.btn.secondary { background: var(--raised); border: 1.5px solid var(--secondary); }  /* white with a border */
+.btn.on-night { background: var(--glow); color: var(--night); }  /* on a dark panel */
+.btn.block { width: 100%; }  /* full width */
+
+/* Focus: what the pointing hand highlights. Highlight never activates; only a pinch does. */
+[data-focus] { outline: none; }
+.is-focused { box-shadow: 0 0 0 3px var(--action), 0 16px 18px rgba(77, 46, 224, .22) !important; }  /* purple ring and shadow */
+.btn.is-focused { transform: scale(1.03); }  /* a highlighted button grows a little */
+.pressed { animation: press .3s ease; }  /* short press feedback */
+@keyframes press { 40% { transform: scale(.96); } }
+
+/* Surfaces */
+.card { background: var(--raised); border: 1px solid var(--border); border-radius: var(--r-lg); }  /* white card */
+.night { position: relative; overflow: hidden; background: var(--night); color: var(--on-night); border-radius: var(--r-xl); }  /* dark panel */
+.night .glow { position: absolute; width: 420px; height: 420px; border-radius: 50%; pointer-events: none;  /* purple glow inside a dark panel */
+  background: radial-gradient(closest-side, rgba(76, 46, 224, .55), rgba(76, 46, 224, 0)); }
+.viewfinder { position: absolute; inset: 24px; pointer-events: none; }  /* camera corner marks */
+.viewfinder i { position: absolute; width: 28px; height: 28px; border: 2px solid var(--glow); }
+.viewfinder i:nth-child(1) { left: 0; top: 0; border-width: 2px 0 0 2px; border-top-left-radius: 10px; }  /* top left */
+.viewfinder i:nth-child(2) { right: 0; top: 0; border-width: 2px 2px 0 0; border-top-right-radius: 10px; }  /* top right */
+.viewfinder i:nth-child(3) { right: 0; bottom: 0; border-width: 0 2px 2px 0; border-bottom-right-radius: 10px; }  /* bottom right */
+.viewfinder i:nth-child(4) { left: 0; bottom: 0; border-width: 0 0 2px 2px; border-bottom-left-radius: 10px; }  /* bottom left */
+.chip-night { display: inline-flex; align-items: center; gap: 8px; padding: 7px 12px; border-radius: 999px;  /* label on a dark panel */
+  background: rgba(255, 255, 255, .08); border: 1px solid rgba(255, 255, 255, .12); font: 600 12px/16px var(--mono); letter-spacing: .72px; text-transform: uppercase; color: var(--on-night); }
+.chip-night .icon { width: 16px; height: 16px; }
+.caption-night { background: rgba(0, 0, 0, .45); border: 1px solid rgba(255, 255, 255, .12); border-radius: 14px; padding: 12px 16px; color: var(--on-night); }  /* caption on a dark panel */
+.hand-canvas { position: absolute; pointer-events: none; }  /* where the live hand is drawn */
+.hand-fallback { transition: opacity .3s; }  /* the hand picture fades out when the real hand shows */
+@keyframes pulse { from { opacity: .45; } to { opacity: 1; } }
+
+/* Badges: tone always pairs a dot or icon with text */
+.badge { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 999px; font: 500 13px/18px var(--text); white-space: nowrap; }
+.badge::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }  /* the colored dot */
+.badge.live { background: var(--live-subtle); color: var(--live); }
+.badge.warning { background: var(--warning-subtle); color: var(--warning); }
+.badge.neutral { background: var(--sunken); color: var(--secondary); }
+.badge.action { background: var(--action-subtle); color: var(--action); }
+.tag { display: inline-flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 8px; font: 600 12px/16px var(--mono); letter-spacing: .72px; text-transform: uppercase; }  /* square label */
+.tag.live { background: var(--live-subtle); color: var(--live); }
+.tag.accent { background: var(--glow); color: var(--night); }
+.tag .icon { width: 16px; height: 16px; }
+
+/* Page title block */
+.title-block { display: flex; align-items: flex-end; gap: 24px; margin-bottom: 24px; }
+.breadcrumb { display: flex; align-items: center; gap: 8px; font: 500 13px/18px var(--text); color: var(--secondary); margin-bottom: 6px; }  /* "Home / ..." path */
+.breadcrumb .icon { width: 16px; height: 16px; }
+.title-block .lead { max-width: 400px; color: var(--secondary); }
+
+/* Product cards */
+.pcard { display: flex; flex-direction: column; gap: 10px; padding: 12px 12px 16px; width: 100%; }
+.pcard .stage { height: 120px; border-radius: var(--r-md); background: var(--sunken); display: grid; place-items: center; }  /* picture area */
+.pcard .stage img { width: 132px; height: 110px; }
+.pcard.is-focused { border: 3px solid var(--action); padding: 10px 10px 14px; box-shadow: 0 16px 18px rgba(77, 46, 224, .22) !important; }  /* highlighted card: thicker border (padding shrinks so it does not move) */
+.pcard.h.is-focused { padding: 12px; }
+.pcard.is-focused .stage { background: var(--action-subtle); }
+.meta { display: flex; justify-content: space-between; align-items: center; }  /* brand + stock line */
+.brand { font: 600 12px/16px var(--mono); letter-spacing: .72px; text-transform: uppercase; color: var(--secondary); }
+.hint { display: inline-flex; align-items: center; gap: 8px; padding: 6px 4px; font: 500 12px/16px var(--mono); letter-spacing: .24px; color: var(--secondary); }  /* gesture hint */
+.hint .icon { width: 16px; height: 16px; }
+.is-focused .hint { background: var(--night); color: var(--on-night); border-radius: 999px; padding: 6px 14px 6px 10px; }  /* the hint turns dark on the highlighted card */
+.is-focused .hint .icon { color: var(--flare); }
+.pcard.h { flex-direction: row; gap: 16px; padding: 14px; }  /* horizontal card */
+.pcard.h .stage { width: 132px; height: 132px; flex: none; }
+.pcard.h .stage img { width: 120px; height: 100px; }
+.pcard.h .info { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+
+/* Category tiles: large targets for imprecise pointing */
+.cat-tile { display: flex; align-items: center; gap: 16px; height: 128px; padding: 12px 16px 12px 12px; }
+.cat-tile .stage { width: 104px; height: 104px; border-radius: var(--r-md); background: var(--sunken); display: grid; place-items: center; flex: none; }
+.cat-tile .stage img { width: 96px; height: 80px; }
+.cat-tile .txt { flex: 1; }
+
+/* Chips, steps, specs */
+.chip { display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 16px; border-radius: 999px; border: 1.5px solid var(--border); background: var(--raised); font: 600 14px/20px var(--text); }  /* toggle chip */
+.chip.on { background: var(--action-subtle); border-color: var(--action); color: var(--action); }  /* chip switched on */
+.chip .icon { width: 18px; height: 18px; }
+.step { display: flex; gap: 14px; align-items: center; }  /* numbered step */
+.step .num { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: var(--action-subtle); color: var(--action); font: 600 14px/20px var(--mono); flex: none; }
+.step.done .num { background: var(--live-subtle); color: var(--live); }  /* done step: green */
+.spec { padding: 14px 16px; border-radius: var(--r-md); border: 1px solid var(--border); background: var(--raised); }
+.row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }  /* items side by side, spread out */
+.divider { height: 1px; background: var(--border); }  /* thin line */
+.note { display: flex; gap: 12px; padding: 16px; border-radius: var(--r-md); }  /* colored note box */
+.note.warning { background: var(--warning-subtle); color: var(--warning); }
+.note.live { background: var(--live-subtle); color: var(--live); }
+.note.neutral { background: var(--sunken); }
+.gesture-line { display: flex; align-items: center; gap: 12px; font: 600 14px/20px var(--text); }  /* icon + gesture explanation */
+.gesture-line .tile { width: 36px; height: 36px; border-radius: 10px; background: var(--action-subtle); display: grid; place-items: center; color: var(--action); }
+
+/* Gesture guide (the footer on every page) */
+footer { position: relative; z-index: 2; padding: 12px 24px 24px; }
+.guide { display: flex; align-items: center; justify-content: space-between; height: 76px; padding: 0 24px; border-radius: var(--r-lg);
+  background: rgba(255, 255, 255, .92); border: 1px solid var(--border); box-shadow: 0 8px 12px rgba(23, 20, 43, .08); backdrop-filter: blur(12px); transition: opacity .2s; }
+.guide.inactive { opacity: .45; }  /* camera off: greyed out */
+.guide-key { display: flex; gap: 12px; align-items: center; border-radius: 16px; padding: 4px 10px 4px 4px; transition: background .15s; }  /* one gesture */
+.guide-key .tile { width: 44px; height: 44px; border-radius: var(--r-md); background: var(--action-subtle); display: grid; place-items: center; }
+.guide-key .tile .icon { width: 24px; height: 24px; }
+.guide-key.active { background: var(--action-subtle); }  /* the gesture the hand is making now */
+.guide-key.active .tile { background: var(--action); color: var(--on-action); }
+
+/* Hand cursor and feedback */
+#cursor { position: fixed; z-index: 50; left: 0; top: 0; width: 26px; height: 26px; margin: -13px 0 0 -13px; border-radius: 50%;  /* the round hand cursor (moved by app.js) */
+  border: 2.5px solid var(--action); background: rgba(161, 144, 255, .25); pointer-events: none; opacity: 0; transition: opacity .2s, width .12s, height .12s, background .12s; }
+#cursor.on { opacity: 1; }  /* shown while a hand is tracked */
+#cursor.palm { width: 40px; height: 40px; margin: -20px 0 0 -20px; border-style: dashed; }  /* open palm: bigger, dashed */
+#cursor.pinch { background: var(--flare); border-color: var(--flare); box-shadow: 0 0 0 8px rgba(255, 178, 56, .3); }  /* pinch: amber */
+#toasts { position: fixed; z-index: 40; right: 32px; bottom: 124px; display: flex; flex-direction: column; gap: 10px; align-items: flex-end; }  /* message stack, bottom right */
+.toast { width: 340px; padding: 16px 18px; border-radius: var(--r-lg); background: var(--raised); border: 1px solid var(--border);  /* one message */
+  box-shadow: 0 16px 32px rgba(23, 20, 43, .14); animation: enter .2s ease; }
+.toast .head { display: flex; gap: 10px; align-items: center; margin-bottom: 6px; }
+.toast .head .tile { width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; }
+.toast.live .tile { background: var(--live-subtle); color: var(--live); }
+.toast.warning .tile { background: var(--warning-subtle); color: var(--warning); }
+.toast.action .tile { background: var(--action-subtle); color: var(--action); }
+.toast.neutral .tile { background: var(--sunken); color: var(--secondary); }
+.overlay { position: fixed; inset: 0; z-index: 30; background: rgba(17, 14, 38, .45); display: grid; place-items: center; animation: enter .2s; }  /* dark layer behind the gesture guide */
+
+/* Grids and spacing used by the screens */
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }  /* 2 columns */
+.grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }  /* 4 columns */
+.split { display: grid; gap: 24px; height: calc(100% - 96px); }  /* two panels under a title */
+.stack { display: flex; flex-direction: column; }  /* items one under another */
+.gap-4 { gap: 4px; } .gap-8 { gap: 8px; } .gap-12 { gap: 12px; } .gap-16 { gap: 16px; } .gap-24 { gap: 24px; }  /* spacing helpers */
+.pad { padding: 28px; }

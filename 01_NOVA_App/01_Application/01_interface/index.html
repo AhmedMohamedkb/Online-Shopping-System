@@ -1,0 +1,33 @@
+<!doctype html>
+<!-- The NOVA store page. The hub's web server sends this file to the browser; the scripts below build every screen. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">  <!-- text encoding -->
+  <meta name="viewport" content="width=device-width, initial-scale=1">  <!-- fit the page to the screen -->
+  <title>NOVA · Smart electronics</title>  <!-- browser tab title -->
+  <link rel="icon" href="assets/logo-mark.svg">  <!-- tab icon -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">  <!-- connect early to the font server -->
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Geist+Mono:wght@500;600&family=Instrument+Sans:wght@400;500;600&family=Baloo+2:wght@600;700&family=Chakra+Petch:wght@600;700&display=swap" rel="stylesheet">  <!-- the fonts used by the styles -->
+  <link rel="stylesheet" href="styles.css">  <!-- main look -->
+  <link rel="stylesheet" href="themes.css">  <!-- girl / boy / neutral styles -->
+  <link rel="stylesheet" href="simple.css">  <!-- the simple screens -->
+</head>
+<body>
+  <div id="app">  <!-- the whole store -->
+    <div class="brand-glow"></div>  <!-- soft background glow -->
+    <header></header>  <!-- top bar, filled by app.js -->
+    <main></main>  <!-- the current screen, filled by app.js -->
+    <footer></footer>  <!-- bottom bar: gesture help and hand status -->
+  </div>
+  <div id="toasts" aria-live="polite"></div>  <!-- short pop-up messages (screen readers read them too) -->
+  <script src="data.js"></script>  <!-- the 8 products -->
+  <script src="nova3d.js"></script>  <!-- 3D product models -->
+  <script src="constellation.js"></script>  <!-- draws the hand skeleton -->
+  <script src="features.js"></script>  <!-- styles, 3D, camera page, gaze -->
+  <script src="simple.js"></script>  <!-- the simple screens -->
+  <script src="experiment.js"></script>  <!-- user test mode (key X) -->
+  <script src="compare.js"></script>  <!-- comparison test (key C) -->
+  <script src="app.js"></script>  <!-- connects to the hub and runs the store (must be last) -->
+</body>
+</html>

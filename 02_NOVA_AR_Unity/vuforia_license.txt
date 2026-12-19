@@ -1,0 +1,4 @@
+# Paste your Vuforia Basic license key on the line below, then save this file and press Play in Unity.
+# Get it at https://developer.vuforia.com : My Account > Plan & Licenses > Generate Basic License > copy the key.
+# Without a key the viewer still runs in Preview mode (the product on a virtual card, no camera tracking).
+ARPwPe//////AAABmTdlJCDBQE7EmOUnNqGV+q4YtU55wd89aD1NE0FhkY9HTnXK5oXOrgpEHl5/G97EZdE7RAxHjd9NL9Sf13wvS5r2WZlSyJ8f8gvKtyC2kAhkK8BJzzM1TgHD371ZjnzGmGF4oqVwcB21KPnTgCMibngPYICZhTzTG9fgYrOrjgCQx78L8fMQltwN26eHseoZ6t4g2JhwYA/Wrcs9C4Futn+iiosLstWHZV3MJCmK6ffYGrHX1aCPF41aXLfM5EueA/nQ03dWnxahsP0LLmDUnbQRKDxBGZYTcNV9f9niDzeEnZ2Ix+apXzRQ4FeT9zKJ8Lnw8Osz1rQUEYVXUDm0BAFAaYxLJ6M74mNch4tcdcKY

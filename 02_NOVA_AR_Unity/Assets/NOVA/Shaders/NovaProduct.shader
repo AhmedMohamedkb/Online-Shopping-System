@@ -1,0 +1,48 @@
+// The same lighting as the web store's 3D products (01_interface/nova3d.js): vertex colours, a key light,
+// a fill light, a highlight and a coloured rim. Vertex alpha is "glow": 1 = screen / LED, ignores the light.
+Shader "NOVA/Product"
+{
+    Properties
+    {
+        _Glow ("Rim glow", Color) = (0.63, 0.56, 1, 1)  // colour of the edge glow (set per style by NovaARViewer)
+    }
+    SubShader
+    {
+        Tags { "RenderType" = "Opaque" "Queue" = "Geometry" }  // a normal solid object
+        Cull Off                                             // draw both sides of every triangle
+        Pass
+        {
+            CGPROGRAM
+            #pragma vertex vert        // the corner function below
+            #pragma fragment frag      // the pixel function below
+            #include "UnityCG.cginc"   // Unity's helper functions
+
+            float4 _Glow;              // the rim colour from Properties
+
+            struct appdata { float4 vertex : POSITION; float3 normal : NORMAL; float4 color : COLOR; };            // what each corner has
+            struct v2f { float4 pos : SV_POSITION; float3 n : TEXCOORD0; float3 p : TEXCOORD1; float4 c : COLOR; }; // passed to the pixel function
+
+            v2f vert(appdata i)
+            {
+                v2f o;
+                o.pos = UnityObjectToClipPos(i.vertex);                // position on the screen
+                o.p = UnityObjectToViewPos(i.vertex);                  // position seen from the camera
+                o.n = mul((float3x3)UNITY_MATRIX_IT_MV, i.normal);     // normal seen from the camera
+                o.c = i.color;                                         // colour + glow
+                return o;
+            }
+
+            float4 frag(v2f i) : SV_Target
+            {
+                float3 n = normalize(i.n), e = normalize(-i.p);        // surface normal, direction to the eye
+                if (dot(n, e) < 0) n = -n;                       // both sides lit, like the web version
+                float3 l = normalize(float3(-0.5, 0.9, 0.8)), h = normalize(l + e);  // key light from the top left, half vector for the shine
+                float d = max(dot(n, l), 0), s = pow(max(dot(n, h), 0), 42), rim = pow(1 - max(dot(n, e), 0), 3);  // diffuse, shine, edge
+                float fill = max(dot(n, normalize(float3(0.9, -0.1, 0.4))), 0);  // fill light from the right
+                float3 c = i.c.rgb * (0.42 + 0.13 * n.y + 0.75 * d + 0.22 * fill) + 0.34 * s + _Glow.rgb * rim * 0.55;  // add it all up
+                return float4(lerp(c, i.c.rgb * 1.08, i.c.a), 1);      // glowing parts keep their own colour
+            }
+            ENDCG
+        }
+    }
+}

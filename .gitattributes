@@ -1,0 +1,2 @@
+# The Vuforia package is 134 MB, over GitHub's 100 MB limit, so it is stored with Git LFS
+*.tgz filter=lfs diff=lfs merge=lfs -text

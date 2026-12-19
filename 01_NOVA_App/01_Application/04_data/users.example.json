@@ -1,0 +1,5 @@
+{
+  "users": [
+    { "userId": "U001", "name": "Adham", "devices": ["AA:BB:CC:DD:EE:FF", "Adham's Phone"] }
+  ]
+}
