@@ -33,8 +33,8 @@ HCI course project (CS484, Fall 2026), plus an AR viewer built in Unity.
 ├─ 02_Survey_and_Critique/
 ├─ 03_PACT_Analysis_and_User_Scenario/
 ├─ 04_Application_Design_and_HCI_Principles/
-├─ 05_App_Design_Screens/         the 15 Figma screens
-├─ 06_Project_Report_Phase_I/
+├─ 05_App_Design_Screens/         21 screens of the app, named by page (01_Choose_Style … 21_Gaze_Heatmap)
+├─ 06_Project_Report/             the project report (.docx + .pdf)
 ├─ 07_Experiments/                protocol, consent form, questionnaire, results sheet
 ├─ 08_Heuristic_Evaluation/
 ├─ 09_Final_Paper/                the final paper and its Turnitin similarity report
