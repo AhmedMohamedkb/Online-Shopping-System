@@ -3,7 +3,7 @@
 A desktop web store you control with **hand gestures in front of a webcam**: no mouse, no touch.
 HCI course project (CS484, Fall 2026), plus an AR viewer built in Unity.
 
-![NOVA design](03_Documentation/05_App_Design_Screens/01.png)
+![NOVA home page](03_Documentation/05_App_Design_Screens/06_Home_Evening.png)
 
 ## Folders
 
