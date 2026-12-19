@@ -37,7 +37,8 @@ HCI course project (CS484, Fall 2026), plus an AR viewer built in Unity.
 ├─ 06_Project_Report_Phase_I/
 ├─ 07_Experiments/                protocol, consent form, questionnaire, results sheet
 ├─ 08_Heuristic_Evaluation/
-└─ 09_Final_Paper/                the final paper, its Turnitin similarity report and the presentation
+├─ 09_Final_Paper/                the final paper and its Turnitin similarity report
+└─ 10_Presentation/               the presentation slides (.pptx: download to view, GitHub cannot preview it)
 ```
 
 ## Setup (Windows 10/11)
