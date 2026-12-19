@@ -23,9 +23,6 @@ __pycache__/
 02_NOVA_AR_Unity/*.csproj
 02_NOVA_AR_Unity/*.sln
 
-# Zip / rar copies (too big for GitHub)
-04_Archives/
-
 # Office lock files and Windows leftovers
 ~$*
 Thumbs.db
