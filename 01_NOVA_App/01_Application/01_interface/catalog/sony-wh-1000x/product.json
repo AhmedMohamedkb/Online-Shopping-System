@@ -1,0 +1,30 @@
+{
+ "name": "WH-1000X",
+ "brand": "Sony",
+ "kind": "headphones",
+ "price": 15999,
+ "summary": "Quiet, wireless, over-ear",
+ "overview": "Wireless over-ear headphones that shut out the noise around you.",
+ "specs": [
+  [
+   "Connection",
+   "Bluetooth"
+  ],
+  [
+   "Battery",
+   "30 hours"
+  ],
+  [
+   "Noise",
+   "Cancelling"
+  ]
+ ],
+ "stock": 10,
+ "place": 28,
+ "credit": {
+  "model": "Sony WH1000",
+  "by": "ngexo3",
+  "license": "CC BY 4.0",
+  "url": "https://sketchfab.com/3d-models/56c14e85298c431580176f5e66786442"
+ }
+}

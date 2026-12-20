@@ -1,0 +1,31 @@
+{
+ "name": "Xbox Controller White",
+ "brand": "Microsoft",
+ "kind": "gamepad",
+ "price": 3999,
+ "summary": "The white one",
+ "overview": "The same wireless controller in white.",
+ "specs": [
+  [
+   "Connection",
+   "Wireless"
+  ],
+  [
+   "Battery",
+   "2 × AA"
+  ],
+  [
+   "Works with",
+   "Xbox, PC"
+  ]
+ ],
+ "stock": 10,
+ "place": 22,
+ "credit": {
+  "model": "Xbox Inalambric Controller (White)",
+  "by": "oscar.lopez.riviello",
+  "license": "CC BY 4.0",
+  "url": "https://sketchfab.com/3d-models/f18a70fc10414ef5a39b55de68f12823"
+ },
+ "cm": 15.3
+}

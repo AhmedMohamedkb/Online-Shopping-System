@@ -1,0 +1,35 @@
+{
+ "name": "Wireless Headphones",
+ "brand": "",
+ "kind": "headphones",
+ "price": 3499,
+ "summary": "Soft, wireless, over-ear",
+ "overview": "Over-ear wireless headphones with big soft cushions that cover the whole ear.",
+ "specs": [
+  [
+   "Connection",
+   "Bluetooth"
+  ],
+  [
+   "Fit",
+   "Over-ear"
+  ],
+  [
+   "Color",
+   "Black"
+  ]
+ ],
+ "stock": 10,
+ "place": 6,
+ "turn": [
+  0,
+  90,
+  0
+ ],
+ "credit": {
+  "model": "Wireless headphone",
+  "by": "NjYoung9",
+  "license": "CC BY 4.0",
+  "url": "https://sketchfab.com/3d-models/2ebda7b42928419d98da3b1a83645415"
+ }
+}

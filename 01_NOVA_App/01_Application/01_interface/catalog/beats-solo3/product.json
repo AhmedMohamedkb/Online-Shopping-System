@@ -1,0 +1,30 @@
+{
+ "name": "Solo3 Wireless",
+ "brand": "Beats",
+ "kind": "headphones",
+ "price": 9499,
+ "summary": "Wireless, light and loud",
+ "overview": "Light on-ear wireless headphones with strong bass and a very long battery life.",
+ "specs": [
+  [
+   "Connection",
+   "Bluetooth"
+  ],
+  [
+   "Battery",
+   "40 hours"
+  ],
+  [
+   "Fit",
+   "On-ear"
+  ]
+ ],
+ "stock": 10,
+ "place": 27.5,
+ "credit": {
+  "model": "Beat Solo 3",
+  "by": "drakedang",
+  "license": "CC BY 4.0",
+  "url": "https://sketchfab.com/3d-models/ed7db3ee90be4371933d3b966542c912"
+ }
+}

@@ -1,0 +1,31 @@
+{
+ "name": "PEN Lite E-PL3",
+ "brand": "Olympus",
+ "kind": "camera",
+ "price": 12999,
+ "summary": "Small camera, real lenses",
+ "overview": "A small camera with lenses you can change and a screen that tilts.",
+ "specs": [
+  [
+   "Photo",
+   "12.3 MP"
+  ],
+  [
+   "Lens",
+   "Can be changed"
+  ],
+  [
+   "Screen",
+   "Tilts"
+  ]
+ ],
+ "stock": 10,
+ "place": 25,
+ "credit": {
+  "model": "Olympus Pen Lite E-PL3",
+  "by": "padonnet",
+  "license": "CC BY 4.0",
+  "url": "https://sketchfab.com/3d-models/2e3ca82646d94dd5ba11428ac613706b"
+ },
+ "cm": 11
+}

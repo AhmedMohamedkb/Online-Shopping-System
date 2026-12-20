@@ -1,0 +1,31 @@
+{
+ "name": "GO",
+ "brand": "JBL",
+ "kind": "speaker",
+ "price": 1499,
+ "summary": "Music in your pocket",
+ "overview": "A very small wireless speaker that fits in a pocket.",
+ "specs": [
+  [
+   "Battery",
+   "5 hours"
+  ],
+  [
+   "Connection",
+   "Bluetooth"
+  ],
+  [
+   "Size",
+   "Pocket"
+  ]
+ ],
+ "stock": 10,
+ "place": 21,
+ "credit": {
+  "model": "JBL GO Bluetooth Speaker - GameReady",
+  "by": "felipeprodev",
+  "license": "CC BY 4.0",
+  "url": "https://sketchfab.com/3d-models/54adb6dd50ef44bbbe0338b7ab8c3b79"
+ },
+ "cm": 8.3
+}

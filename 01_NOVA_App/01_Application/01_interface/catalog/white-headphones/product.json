@@ -1,0 +1,30 @@
+{
+ "name": "White On-Ear Headphones",
+ "brand": "",
+ "kind": "headphones",
+ "price": 2499,
+ "summary": "Simple and comfortable",
+ "overview": "White on-ear headphones with soft cushions and a thin headband.",
+ "specs": [
+  [
+   "Fit",
+   "On-ear"
+  ],
+  [
+   "Color",
+   "White"
+  ],
+  [
+   "Cushions",
+   "Soft"
+  ]
+ ],
+ "stock": 10,
+ "place": 29,
+ "credit": {
+  "model": "Headphone",
+  "by": "paulohfsantos",
+  "license": "CC BY 4.0",
+  "url": "https://sketchfab.com/3d-models/e2687cbb363d4d38b6eaf39d2e34ca22"
+ }
+}

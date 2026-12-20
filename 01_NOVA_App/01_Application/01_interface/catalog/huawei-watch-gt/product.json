@@ -1,0 +1,35 @@
+{
+ "name": "Watch GT 46 mm",
+ "brand": "Huawei",
+ "kind": "watch",
+ "price": 5499,
+ "summary": "Two weeks on one charge",
+ "overview": "A round watch with a leather strap and a battery that lasts up to two weeks.",
+ "specs": [
+  [
+   "Screen",
+   "1.39 inch"
+  ],
+  [
+   "Battery",
+   "14 days"
+  ],
+  [
+   "GPS",
+   "Built in"
+  ]
+ ],
+ "stock": 10,
+ "place": 17,
+ "turn": [
+  90,
+  0,
+  0
+ ],
+ "credit": {
+  "model": "Huawei Watch GT 46mm",
+  "by": "dodgept",
+  "license": "CC BY 4.0",
+  "url": "https://sketchfab.com/3d-models/bd5ab27fd06941fcbabe6b59251e76ca"
+ }
+}

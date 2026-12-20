@@ -1,0 +1,30 @@
+{
+ "name": "QuietComfort 25",
+ "brand": "Bose",
+ "kind": "headphones",
+ "price": 8999,
+ "summary": "Made for planes and trains",
+ "overview": "Wired over-ear headphones that shut out the noise of a plane or a train.",
+ "specs": [
+  [
+   "Connection",
+   "Cable"
+  ],
+  [
+   "Battery",
+   "1 × AAA"
+  ],
+  [
+   "Noise",
+   "Cancelling"
+  ]
+ ],
+ "stock": 10,
+ "place": 18,
+ "credit": {
+  "model": "BOSE_QC25",
+  "by": "romanvisio",
+  "license": "CC BY 4.0",
+  "url": "https://sketchfab.com/3d-models/12a4585f80cc4f38b6a2b6bdd5cfd368"
+ }
+}

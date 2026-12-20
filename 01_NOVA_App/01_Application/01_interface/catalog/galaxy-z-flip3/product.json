@@ -1,0 +1,36 @@
+{
+ "name": "Galaxy Z Flip3",
+ "brand": "Samsung",
+ "kind": "phone",
+ "price": 22999,
+ "summary": "The phone that folds",
+ "overview": "A full-size phone that folds in half and fits in a small pocket.",
+ "specs": [
+  [
+   "Screen",
+   "6.7 inch, folds"
+  ],
+  [
+   "Water",
+   "IPX8"
+  ],
+  [
+   "Storage",
+   "128 GB"
+  ]
+ ],
+ "stock": 10,
+ "place": 15,
+ "turn": [
+  0,
+  180,
+  0
+ ],
+ "credit": {
+  "model": "Samsung Galaxy Z Flip 3",
+  "by": "DatSketch",
+  "license": "CC BY 4.0",
+  "url": "https://sketchfab.com/3d-models/112947cbab7a4f708d0d01adb7d3fa3d"
+ },
+ "cm": 16.6
+}

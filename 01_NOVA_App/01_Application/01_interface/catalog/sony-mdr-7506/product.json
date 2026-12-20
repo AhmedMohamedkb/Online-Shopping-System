@@ -1,0 +1,30 @@
+{
+ "name": "MDR-7506",
+ "brand": "Sony",
+ "kind": "headphones",
+ "price": 5299,
+ "summary": "The studio classic",
+ "overview": "Wired studio headphones that are used for recording and mixing.",
+ "specs": [
+  [
+   "Connection",
+   "Cable"
+  ],
+  [
+   "Driver",
+   "40 mm"
+  ],
+  [
+   "Use",
+   "Studio"
+  ]
+ ],
+ "stock": 10,
+ "place": 20,
+ "credit": {
+  "model": "Sony MDR-7506 Headphones",
+  "by": "AndreiVNK",
+  "license": "CC BY 4.0",
+  "url": "https://sketchfab.com/3d-models/05735b74d3524f00b648231138122a28"
+ }
+}

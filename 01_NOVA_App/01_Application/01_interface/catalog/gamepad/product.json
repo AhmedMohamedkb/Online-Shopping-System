@@ -1,0 +1,31 @@
+{
+ "name": "Xbox Controller Black",
+ "brand": "Microsoft",
+ "kind": "gamepad",
+ "price": 3999,
+ "summary": "Wireless controller for games",
+ "overview": "A wireless controller for the Xbox and the computer.",
+ "specs": [
+  [
+   "Connection",
+   "Wireless"
+  ],
+  [
+   "Battery",
+   "2 × AA"
+  ],
+  [
+   "Works with",
+   "Xbox, PC"
+  ]
+ ],
+ "stock": 10,
+ "place": 12,
+ "credit": {
+  "model": "Xbox Inalambric Controller (Black)",
+  "by": "oscar.lopez.riviello",
+  "license": "CC BY 4.0",
+  "url": "https://sketchfab.com/3d-models/29cc9624894a4f2cae7d2a675044db45"
+ },
+ "cm": 15.3
+}

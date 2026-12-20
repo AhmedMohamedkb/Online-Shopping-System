@@ -1,0 +1,35 @@
+{
+ "name": "USB-C Cable",
+ "brand": "",
+ "kind": "cable",
+ "price": 249,
+ "summary": "Charge and copy files",
+ "overview": "A short white cable from USB-C to USB-A, for charging and copying files.",
+ "specs": [
+  [
+   "Ends",
+   "USB-C to USB-A"
+  ],
+  [
+   "Color",
+   "White"
+  ],
+  [
+   "Use",
+   "Charge and data"
+  ]
+ ],
+ "stock": 10,
+ "place": 8,
+ "turn": [
+  30,
+  0,
+  0
+ ],
+ "credit": {
+  "model": "USB Type-C To Type-A",
+  "by": "lefthandedcuber",
+  "license": "CC BY 4.0",
+  "url": "https://sketchfab.com/3d-models/382afa58df434e8db16e97d75f9f2587"
+ }
+}

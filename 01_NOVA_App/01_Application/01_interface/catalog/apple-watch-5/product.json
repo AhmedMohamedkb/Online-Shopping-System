@@ -1,0 +1,30 @@
+{
+ "name": "Watch Series 5",
+ "brand": "Apple",
+ "kind": "watch",
+ "price": 9999,
+ "summary": "A screen that never sleeps",
+ "overview": "A watch whose screen is always on, with a heart check and a compass.",
+ "specs": [
+  [
+   "Screen",
+   "Always on"
+  ],
+  [
+   "Health",
+   "Heart rate, ECG"
+  ],
+  [
+   "Water",
+   "50 m"
+  ]
+ ],
+ "stock": 10,
+ "place": 16,
+ "credit": {
+  "model": "Apple watch series 5",
+  "by": "atomle",
+  "license": "CC BY 4.0",
+  "url": "https://sketchfab.com/3d-models/16950208bdf041f193c31d3b4a0ac15a"
+ }
+}

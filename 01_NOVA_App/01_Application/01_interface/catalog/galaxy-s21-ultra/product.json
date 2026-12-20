@@ -1,0 +1,36 @@
+{
+ "name": "Galaxy S21 Ultra",
+ "brand": "Samsung",
+ "kind": "phone",
+ "price": 29999,
+ "summary": "108-megapixel camera",
+ "overview": "A big phone with a 108-megapixel camera that can zoom very far.",
+ "specs": [
+  [
+   "Screen",
+   "6.8 inch"
+  ],
+  [
+   "Camera",
+   "108 MP"
+  ],
+  [
+   "Storage",
+   "128 GB"
+  ]
+ ],
+ "stock": 10,
+ "place": 14,
+ "turn": [
+  0,
+  180,
+  0
+ ],
+ "credit": {
+  "model": "Samsung Galaxy S21 Ultra",
+  "by": "DatSketch",
+  "license": "CC BY 4.0",
+  "url": "https://sketchfab.com/3d-models/cd962832be7744efb6b37fe0ee2027e7"
+ },
+ "cm": 16.5
+}

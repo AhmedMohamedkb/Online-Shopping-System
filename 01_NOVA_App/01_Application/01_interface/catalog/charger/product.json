@@ -1,0 +1,36 @@
+{
+ "name": "USB Power Adapter",
+ "brand": "Apple",
+ "kind": "charger",
+ "price": 1199,
+ "summary": "Charger for phones and tablets",
+ "overview": "A small wall charger with a USB port, for phones, tablets and watches.",
+ "specs": [
+  [
+   "Port",
+   "USB-A"
+  ],
+  [
+   "Plug",
+   "Europe, 2 pins"
+  ],
+  [
+   "Color",
+   "White"
+  ]
+ ],
+ "stock": 10,
+ "place": 7,
+ "turn": [
+  0,
+  150,
+  0
+ ],
+ "credit": {
+  "model": "Apple Charger Unit V8",
+  "by": "Keith.pearey",
+  "license": "CC BY 4.0",
+  "url": "https://sketchfab.com/3d-models/a1c6fc62cc1a4fb2ba4f3347c963b85b"
+ },
+ "cm": 8
+}

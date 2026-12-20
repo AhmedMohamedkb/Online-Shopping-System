@@ -1,0 +1,36 @@
+{
+ "name": "iPad mini 6",
+ "brand": "Apple",
+ "kind": "tablet",
+ "price": 24999,
+ "summary": "Small tablet, big colors",
+ "overview": "A small tablet you can hold in one hand, for reading, films and notes.",
+ "specs": [
+  [
+   "Screen",
+   "8.3 inch"
+  ],
+  [
+   "Chip",
+   "A15 Bionic"
+  ],
+  [
+   "Storage",
+   "64 GB"
+  ]
+ ],
+ "stock": 10,
+ "place": 9,
+ "turn": [
+  0,
+  180,
+  0
+ ],
+ "credit": {
+  "model": "IPad Mini 6 2021",
+  "by": "DatSketch",
+  "license": "CC BY 4.0",
+  "url": "https://sketchfab.com/3d-models/f363c2b1c74a462588db184bd4fb024e"
+ },
+ "cm": 19.5
+}

@@ -1,0 +1,30 @@
+{
+ "name": "Mixr Red",
+ "brand": "Beats",
+ "kind": "headphones",
+ "price": 6499,
+ "summary": "Light, loud and foldable",
+ "overview": "Light on-ear headphones with strong bass that fold to fit in a bag.",
+ "specs": [
+  [
+   "Connection",
+   "Cable"
+  ],
+  [
+   "Fit",
+   "On-ear"
+  ],
+  [
+   "Folds",
+   "Yes"
+  ]
+ ],
+ "stock": 10,
+ "place": 19,
+ "credit": {
+  "model": "Audifonos Beats Mixr",
+  "by": "HectorValenzuela",
+  "license": "CC BY 4.0",
+  "url": "https://sketchfab.com/3d-models/de95fa8c2950462b87ff0a40ac208db7"
+ }
+}

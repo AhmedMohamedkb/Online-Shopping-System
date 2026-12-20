@@ -1,0 +1,36 @@
+{
+ "name": "G700",
+ "brand": "Logitech",
+ "kind": "mouse",
+ "price": 3299,
+ "summary": "13 buttons you can program",
+ "overview": "A wireless gaming mouse with 13 buttons that you can program.",
+ "specs": [
+  [
+   "Connection",
+   "Wireless"
+  ],
+  [
+   "Buttons",
+   "13"
+  ],
+  [
+   "Sensor",
+   "Laser"
+  ]
+ ],
+ "stock": 10,
+ "place": 23,
+ "turn": [
+  40,
+  0,
+  0
+ ],
+ "credit": {
+  "model": "Logitech G700 Computer Mouse",
+  "by": "nkloski",
+  "license": "CC BY 4.0",
+  "url": "https://sketchfab.com/3d-models/3c3f11744d15431a830f59d7ba6931cb"
+ },
+ "cm": 12.6
+}

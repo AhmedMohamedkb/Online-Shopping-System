@@ -1,0 +1,36 @@
+{
+ "name": "Solar Power Bank",
+ "brand": "",
+ "kind": "powerbank",
+ "price": 1299,
+ "summary": "Charges from the sun",
+ "overview": "A tough power bank for trips, with a solar panel on its back.",
+ "specs": [
+  [
+   "Panel",
+   "Solar"
+  ],
+  [
+   "Port",
+   "USB"
+  ],
+  [
+   "Use",
+   "Outdoors"
+  ]
+ ],
+ "stock": 10,
+ "place": 27,
+ "turn": [
+  70,
+  0,
+  0
+ ],
+ "credit": {
+  "model": "Solar charger powerbank",
+  "by": "nokillnando",
+  "license": "CC BY 4.0",
+  "url": "https://sketchfab.com/3d-models/dfbaa3239eb746538505dbab0de4ff5c"
+ },
+ "cm": 15
+}

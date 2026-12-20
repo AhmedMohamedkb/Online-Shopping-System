@@ -1,0 +1,31 @@
+{
+ "name": "iPhone 12 Pro",
+ "brand": "Apple",
+ "kind": "phone",
+ "price": 31999,
+ "summary": "Steel frame and three cameras",
+ "overview": "A phone with a steel frame, three cameras and a bright screen.",
+ "specs": [
+  [
+   "Screen",
+   "6.1 inch"
+  ],
+  [
+   "Chip",
+   "A14 Bionic"
+  ],
+  [
+   "Storage",
+   "128 GB"
+  ]
+ ],
+ "stock": 10,
+ "place": 13,
+ "credit": {
+  "model": "iPhone 12 Pro",
+  "by": "DatSketch",
+  "license": "CC BY 4.0",
+  "url": "https://sketchfab.com/3d-models/05dfc991665e45c68c8b7062136c0c6e"
+ },
+ "cm": 14.7
+}

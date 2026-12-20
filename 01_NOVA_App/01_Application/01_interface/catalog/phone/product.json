@@ -1,0 +1,36 @@
+{
+ "name": "iPhone 13 Pro Max",
+ "brand": "Apple",
+ "kind": "phone",
+ "price": 42999,
+ "summary": "Big screen and three cameras",
+ "overview": "A large phone with a very smooth screen, three cameras and a battery that lasts the day.",
+ "specs": [
+  [
+   "Screen",
+   "6.7 inch"
+  ],
+  [
+   "Chip",
+   "A15 Bionic"
+  ],
+  [
+   "Storage",
+   "128 GB"
+  ]
+ ],
+ "stock": 10,
+ "place": 1,
+ "turn": [
+  0,
+  180,
+  0
+ ],
+ "credit": {
+  "model": "Apple iPhone 13 Pro Max",
+  "by": "DatSketch",
+  "license": "CC BY 4.0",
+  "url": "https://sketchfab.com/3d-models/4328dea00e47497dbeac73c556121bc9"
+ },
+ "cm": 16.1
+}

@@ -1,0 +1,35 @@
+{
+ "name": "Mechanical Keyboard",
+ "brand": "Logitech",
+ "kind": "keyboard",
+ "price": 4499,
+ "summary": "Mechanical keys with red light",
+ "overview": "A full-size mechanical gaming keyboard with red lights under the keys.",
+ "specs": [
+  [
+   "Keys",
+   "Mechanical"
+  ],
+  [
+   "Connection",
+   "USB cable"
+  ],
+  [
+   "Light",
+   "Red"
+  ]
+ ],
+ "stock": 10,
+ "place": 24,
+ "turn": [
+  50,
+  0,
+  0
+ ],
+ "credit": {
+  "model": "Logitech mechanical gaming keyboard",
+  "by": "blackcube4",
+  "license": "CC BY 4.0",
+  "url": "https://sketchfab.com/3d-models/c775d45baf854606931584404d7b9109"
+ }
+}

@@ -1,0 +1,31 @@
+{
+ "name": "Travel Adapter",
+ "brand": "Samsung",
+ "kind": "charger",
+ "price": 699,
+ "summary": "Wall charger with its cable",
+ "overview": "A white wall charger that comes with a USB cable.",
+ "specs": [
+  [
+   "Port",
+   "USB-A"
+  ],
+  [
+   "Plug",
+   "Europe, 2 pins"
+  ],
+  [
+   "Cable",
+   "Included"
+  ]
+ ],
+ "stock": 10,
+ "place": 26,
+ "credit": {
+  "model": "Samsung Charger",
+  "by": "ask2zain",
+  "license": "CC BY 4.0",
+  "url": "https://sketchfab.com/3d-models/783ccfb0d0f44373a70df5c514351cb3"
+ },
+ "wear": false
+}

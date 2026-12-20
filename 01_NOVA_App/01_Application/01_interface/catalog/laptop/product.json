@@ -1,0 +1,30 @@
+{
+ "name": "MacBook Pro 16",
+ "brand": "Apple",
+ "kind": "laptop",
+ "price": 94999,
+ "summary": "Fast laptop for creative work",
+ "overview": "A 16-inch laptop for video, design and code, with a bright screen and a long battery life.",
+ "specs": [
+  [
+   "Screen",
+   "16.2 inch"
+  ],
+  [
+   "Chip",
+   "M1 Pro"
+  ],
+  [
+   "Memory",
+   "16 GB"
+  ]
+ ],
+ "stock": 10,
+ "place": 2,
+ "credit": {
+  "model": "MacBook Pro 16\" 2021",
+  "by": "rtql8d",
+  "license": "CC BY 4.0",
+  "url": "https://sketchfab.com/3d-models/8ac16bda501c4bcc8ba93ac3eb63a8e1"
+ }
+}

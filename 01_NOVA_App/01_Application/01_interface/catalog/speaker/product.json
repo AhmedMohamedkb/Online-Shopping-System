@@ -1,0 +1,36 @@
+{
+ "name": "Charge 4",
+ "brand": "JBL",
+ "kind": "speaker",
+ "price": 7499,
+ "summary": "Loud, and it can charge your phone",
+ "overview": "A wireless speaker for outdoors that can also charge your phone.",
+ "specs": [
+  [
+   "Battery",
+   "20 hours"
+  ],
+  [
+   "Water",
+   "Waterproof"
+  ],
+  [
+   "Connection",
+   "Bluetooth"
+  ]
+ ],
+ "stock": 10,
+ "place": 10,
+ "credit": {
+  "model": "JBL Charge 4",
+  "by": "D3N3S",
+  "license": "CC BY 4.0",
+  "url": "https://sketchfab.com/3d-models/09ed4e53b6884713b6387b3ec239ad54"
+ },
+ "cm": 22,
+ "turn": [
+  0,
+  -90,
+  0
+ ]
+}

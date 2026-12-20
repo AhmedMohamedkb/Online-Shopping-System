@@ -1,0 +1,36 @@
+{
+ "name": "G603 Wireless",
+ "brand": "Logitech",
+ "kind": "mouse",
+ "price": 2799,
+ "summary": "Wireless gaming mouse",
+ "overview": "A light, fast wireless mouse that runs on two AA batteries.",
+ "specs": [
+  [
+   "Connection",
+   "Wireless"
+  ],
+  [
+   "Sensor",
+   "12,000 DPI"
+  ],
+  [
+   "Battery",
+   "2 × AA"
+  ]
+ ],
+ "stock": 10,
+ "place": 3,
+ "turn": [
+  35,
+  0,
+  0
+ ],
+ "credit": {
+  "model": "Logitech G603",
+  "by": "Adityakm",
+  "license": "CC BY 4.0",
+  "url": "https://sketchfab.com/3d-models/43861f9af252411d987afafbc84357a4"
+ },
+ "cm": 12.4
+}

@@ -1,0 +1,30 @@
+{
+ "name": "LED TV",
+ "brand": "Samsung",
+ "kind": "tv",
+ "price": 18999,
+ "summary": "Slim TV for films and games",
+ "overview": "A slim LED TV with a thin frame and a metal stand.",
+ "specs": [
+  [
+   "Screen",
+   "55 inch"
+  ],
+  [
+   "Type",
+   "LED"
+  ],
+  [
+   "Stand",
+   "Metal"
+  ]
+ ],
+ "stock": 10,
+ "place": 5,
+ "credit": {
+  "model": "Samsung LED TV",
+  "by": "vnbuimanh",
+  "license": "CC BY 4.0",
+  "url": "https://sketchfab.com/3d-models/6758a6db714f45acb4abbfda46352c56"
+ }
+}

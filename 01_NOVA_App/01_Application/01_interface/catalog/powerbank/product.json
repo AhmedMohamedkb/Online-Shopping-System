@@ -1,0 +1,36 @@
+{
+ "name": "Slim Power Bank",
+ "brand": "",
+ "kind": "powerbank",
+ "price": 899,
+ "summary": "Charge your phone anywhere",
+ "overview": "A slim battery with a metal case that charges two devices at once.",
+ "specs": [
+  [
+   "Capacity",
+   "10,000 mAh"
+  ],
+  [
+   "Ports",
+   "2 × USB"
+  ],
+  [
+   "Case",
+   "Metal"
+  ]
+ ],
+ "stock": 10,
+ "place": 11,
+ "turn": [
+  55,
+  0,
+  0
+ ],
+ "credit": {
+  "model": "Power Bank - BLACK",
+  "by": "Lipo",
+  "license": "CC BY 4.0",
+  "url": "https://sketchfab.com/3d-models/19aaa3bab65e458fb41257a2bb8e862a"
+ },
+ "cm": 14
+}

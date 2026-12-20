@@ -1,0 +1,148 @@
+{
+ "sections": [
+  "Phones",
+  "Computers",
+  "Audio",
+  "Watches",
+  "TV",
+  "Power",
+  "Gaming",
+  "Cameras"
+ ],
+ "kinds": [
+  {
+   "id": "phone",
+   "name": "Phone",
+   "section": "Phones",
+   "say": [
+    "smartphone",
+    "mobile phone",
+    "back of a smartphone with cameras"
+   ]
+  },
+  {
+   "id": "tablet",
+   "name": "Tablet",
+   "section": "Phones",
+   "say": [
+    "tablet computer without a keyboard",
+    "iPad"
+   ]
+  },
+  {
+   "id": "laptop",
+   "name": "Laptop",
+   "section": "Computers",
+   "say": [
+    "laptop",
+    "open laptop computer",
+    "laptop on a bed",
+    "laptop on a table",
+    "notebook computer with its screen on"
+   ]
+  },
+  {
+   "id": "mouse",
+   "name": "Mouse",
+   "section": "Computers",
+   "say": [
+    "wireless mouse",
+    "gaming mouse"
+   ]
+  },
+  {
+   "id": "watch",
+   "name": "Smart watch",
+   "section": "Watches",
+   "say": [
+    "smart watch",
+    "wrist watch",
+    "watch with a rubber strap"
+   ]
+  },
+  {
+   "id": "tv",
+   "name": "TV",
+   "section": "TV",
+   "say": [
+    "television"
+   ]
+  },
+  {
+   "id": "headphones",
+   "name": "Headphones",
+   "section": "Audio",
+   "say": [
+    "pair of headphones",
+    "pair of over-ear headphones",
+    "folded pair of headphones"
+   ]
+  },
+  {
+   "id": "charger",
+   "name": "Charger",
+   "section": "Power",
+   "say": [
+    "USB power adapter with prongs"
+   ],
+   "or": [
+    [
+     "small white cube phone charger",
+     "USB power adapter with prongs"
+    ]
+   ]
+  },
+  {
+   "id": "cable",
+   "name": "Cable",
+   "section": "Power",
+   "say": [
+    "USB cable",
+    "charging cable",
+    "white cable",
+    "coiled wire",
+    "USB-C cable with connectors"
+   ]
+  },
+  {
+   "id": "speaker",
+   "name": "Speaker",
+   "section": "Audio",
+   "say": [
+    "bluetooth speaker"
+   ]
+  },
+  {
+   "id": "powerbank",
+   "name": "Power bank",
+   "section": "Power",
+   "say": [
+    "power bank"
+   ]
+  },
+  {
+   "id": "gamepad",
+   "name": "Game controller",
+   "section": "Gaming",
+   "say": [
+    "game controller"
+   ]
+  },
+  {
+   "id": "keyboard",
+   "name": "Keyboard",
+   "section": "Computers",
+   "say": [
+    "computer keyboard"
+   ]
+  },
+  {
+   "id": "camera",
+   "name": "Camera",
+   "section": "Cameras",
+   "say": [
+    "digital camera"
+   ]
+  }
+ ]
+}
