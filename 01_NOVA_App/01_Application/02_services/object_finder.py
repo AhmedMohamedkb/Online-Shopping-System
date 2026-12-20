@@ -1,81 +1,32 @@
-"""Finds store products in the camera picture with YOLO (Lab 8), for the "Show me a product" screen.
+"""Finds out what is held up to the camera, for the "Show me a device" screen.
 
 It runs only while that screen is open (hub commands scan_start / scan_stop), in its own thread so
-hand tracking keeps its speed. It sends `scan` messages with the boxes it found, the product category
-and a small live picture. The picture goes only to the page on this computer and is never saved.
+hand tracking keeps its speed. YOLO finds the held thing and follows it with a box, and CLIP (smart_finder.py) says what KIND of device it is, for devices it has never seen. It answers
+only when it is clear; until then the page asks to move the device closer or turn it. If the store has several products
+of that kind, the ones that look most like the picture come first. It sends `scan` messages with the answer and a
+small live picture. The picture goes only to the page on this computer and is never saved.
 
-Products you taught it (see product_learner.py) come first; YOLO's own classes cover the others.
-
-$1 for objects: ObjectMoves follows the centre of the held product's box and classifies its path with the same
-DollarPy recognizer as the palm (gestures.StrokeDetector): drawing a circle with the product opens its page, and
-lines left / right / up / down are recognized too. They are sent as `object_gesture` messages.
-The model is YOLOv8s trained on Open Images V7, converted to ONNX, so only OpenCV is needed to run it.
+$1 for objects: ObjectMoves follows what is held and classifies its path with the same DollarPy recognizer as the palm
+(gestures.StrokeDetector): drawing a circle with the product opens its page, and lines left / right / up / down are
+recognized too. They are sent as `object_gesture` messages.
 """
 import base64  # turns the JPEG picture into text for the message
 import threading  # runs the finder in the background
 import time  # clock and waiting
 from collections import deque  # a short list of the latest results
 
-import cv2  # OpenCV: runs YOLO and handles pictures
+import cv2  # OpenCV: handles pictures
 import numpy as np  # math on arrays
 
-import product_learner as learner  # the products you taught it
-from gestures import StrokeDetector  # DollarPy strokes, reused for the product's path
+from gestures import StrokeDetector  # the DollarPy movement recognizer
+from paths import CATALOG  # product photos
+from smart_finder import NOTHING, OTHER, Box, HeldMotion, Judge, Ring, SmartEye  # what is held up, and where it moves
+from store import Store  # the products
 
-# Open Images class number -> (name shown, store category)
-CLASS_IDS = {339: ("Phone", "phone"), 526: ("Phone", "phone"), 304: ("Laptop", "laptop"), 129: ("Mouse", "mouse"),
-             577: ("Watch", "watch"), 527: ("TV", "tv"), 128: ("TV", "tv"),  # 128 is "Computer monitor"
-             244: ("Headphones", "headphones"), 516: ("Tablet", "tablet"), 405: ("Charger head", "charger")}  # 516 is "Tablet computer", 405 is "Power plugs and sockets"
-# YOLO itself does not know charger cables: teach them with 4_TEACH_PRODUCTS.bat.
-LABELS = {"phone": "Phone", "laptop": "Laptop", "mouse": "Mouse", "watch": "Watch", "tv": "TV",  # name shown for each category
-          "headphones": "Headphones", "charger": "Charger head", "cable": "Charger cable",
-          "tablet": "Tablet"}  # name shown for the tablet
-MIN_SCORE = 0.20  # low, because AGREE filters out one-off mistakes
-CLEAR = 0.45      # YOLO must be this sure of a product nobody taught
-AGREE, WINDOW = 3, 5  # a category counts once it is seen in 3 of the last 5 pictures
-MAX_FPS = 10      # pictures checked per second at most
+MAX_FPS = 12      # pictures checked per second at most
+STILL = 40        # pictures without movement (about 4 seconds) after which the square counts as empty
+CHANGE = 0.8      # seconds a different answer must last to replace the first one
 IMAGE_WIDTH = 480  # width of the live picture sent to the page
-
-
-def decode(out):
-    """YOLO's raw output -> products, best first: [{label, cat, score, box in the guide square 0..1}]."""
-    out, ids = out[0].T, list(CLASS_IDS)  # one row per candidate: centre x, centre y, width, height, class scores
-    scores = out[:, [4 + i for i in ids]]  # only the scores of our product classes
-    best, score = scores.argmax(1), scores.max(1)  # best class and its score for each candidate
-    keep = score >= MIN_SCORE  # drop weak candidates
-    if not keep.any():
-        return []
-    out, best, score = out[keep], best[keep], score[keep]
-    boxes = [[float(x - w / 2), float(y - h / 2), float(w), float(h)] for x, y, w, h in out[:, :4]]  # centre boxes -> corner boxes
-    found = []
-    for i in np.array(cv2.dnn.NMSBoxes(boxes, score.tolist(), MIN_SCORE, 0.45)).flatten():  # remove overlapping boxes of the same thing
-        x, y, w, h = boxes[i]
-        label, cat = CLASS_IDS[ids[best[i]]]
-        found.append({"label": label, "cat": cat, "score": round(float(score[i]), 2),
-                      "box": [x / 640, y / 640, (x + w) / 640, (y + h) / 640]})  # YOLO works on 640 x 640; make it 0..1
-    return sorted(found, key=lambda f: -f["score"])[:4]  # best 4
-
-
-def find(net, tracker, taught, frame):
-    """Products in the guide square of one BGR picture, best first, with boxes in the whole picture (0..1).
-
-    tracker: follows the taught products (product_learner.Tracker), or None. taught: their names.
-    """
-    out, cells = learner.look(net, frame)  # run YOLO once: its output and its feature cells
-    found = decode(out)  # YOLO's own products
-    if tracker:  # some products were taught
-        name, sure, box = tracker.update(cells)  # the taught product in view, if any
-        others = [f for f in found if f["cat"] not in taught]  # YOLO finds of products that were not taught
-        if others and others[0]["score"] >= CLEAR and not name:  # YOLO is sure of an untaught product
-            found = others
-        else:
-            found = [{"label": LABELS[name], "cat": name, "score": round(sure, 2), "box": box}] if name else []
-    x, y, s = learner.guide(frame)  # where the guide square is in the picture
-    h, w = frame.shape[:2]
-    for f in found:  # turn guide-square boxes into whole-picture boxes
-        a, b, c, d = (min(max(float(v), 0), 1) for v in f["box"])
-        f["box"] = [round(v, 4) for v in ((x + a * s) / w, (y + b * s) / h, (x + c * s) / w, (y + d * s) / h)]
-    return found
 
 
 class ObjectMoves:
@@ -111,7 +62,9 @@ class ObjectFinder:
         self.source, self.phone_lost = "laptop", False  # where pictures come from; the phone's picture went black
         self.active = threading.Event()  # set while the screen is open
         self._frame, self._lock = None, threading.Lock()  # newest picture waiting to be checked
-        self._net = None  # YOLO, loaded the first time it is needed
+        self._eye = self._yolo = None  # CLIP and YOLO, loaded when the screen first opens
+        self._other = (None, 0.0, 0.0)  # a different answer: (name, since, last seen)
+        self._photos = {}  # product id -> (photo time, its 512 numbers)
         threading.Thread(target=self._run, name="object-finder", daemon=True).start()  # start the background thread
 
     def start(self):
@@ -133,12 +86,9 @@ class ObjectFinder:
         while True:
             self.active.wait()  # sleep until scan_start
             try:
-                if self._net is None:  # first time: load YOLO and the taught products
-                    self._net = learner.load_net()
-                    self._model = learner.train(self._net)
-                    taught = set(self._model.names) if self._model else set()
-                    self._taught = taught
-                    print(f"[finder] taught products: {', '.join(sorted(taught)) or 'none yet (4_TEACH_PRODUCTS.bat)'}")
+                if self._eye is None:  # first time: load the network
+                    self._eye, self._yolo = SmartEye(), Box()
+                    print(f"[finder] the camera knows {sum(n != NOTHING and not n.startswith(OTHER) for n in self._eye.names)} kinds of devices")
                 self._open_own()  # use the phone camera if there is one
                 self._scan()  # scan until the screen closes
             except Exception as exc:  # tell the page what went wrong
@@ -157,10 +107,6 @@ class ObjectFinder:
         cap = open_camera(index, tune=False) if index is not None else None
         self.source = "phone" if cap is not None else "laptop"
         if cap is None:  # no phone camera
-            if learner.taught_with() == "phone":
-                # Products learned with the phone are not recognized in the laptop's picture: say so, do not guess.
-                raise RuntimeError("The phone camera is not sending a picture. Open Iriun on the phone (screen on, "
-                                   "app in front) and on the PC, then open this page again.")
             print("[finder] products: the laptop camera")
             return
         print(f"[finder] products: camera {index} (phone)")
@@ -183,14 +129,73 @@ class ObjectFinder:
         self.phone_lost = False
         threading.Thread(target=read, name="product-camera", daemon=True).start()
 
+    def _doubt(self, name, now):
+        """Whether a different answer is still too new: it must last CHANGE seconds before it replaces the first one."""
+        if self._other[0] != name or now - self._other[2] > 0.5:  # another name, or a pause
+            self._other = (name, now, now)
+        self._other = (name, self._other[1], now)
+        return now - self._other[1] < CHANGE
+
+    def _ranked(self, kind, numbers):
+        """The store's products of this kind, the ones whose photo looks most like the picture first."""
+        found = [p for p in Store().products() if p["kind"] == kind]
+        if len(found) < 2:
+            return [p["id"] for p in found]
+        like = {}
+        for p in found:
+            if p["photo"] and self._photos.get(p["id"], (0,))[0] != p["photo"]:  # a new photo: read it once
+                picture = cv2.imread(str(CATALOG / p["id"] / "photo.jpg"))
+                if picture is not None:
+                    self._photos[p["id"]] = (p["photo"], self._eye.numbers(whole(picture))[0])
+            like[p["id"]] = float(self._photos[p["id"]][1] @ numbers) if p["photo"] and p["id"] in self._photos else 0.0
+        return sorted(like, key=lambda k: -like[k])  # equal ones keep the store's order
+
+    def _think(self, judge, done):
+        """Says what is held up, in its own thread: it takes about 0.1 s a picture, and the live picture must not wait."""
+        last = None
+        while not done.is_set():
+            frame = self._view
+            if frame is None or frame is last:  # nothing new to look at
+                time.sleep(0.005)
+                continue
+            last = frame
+            scores, numbers = self._eye.look(frame)
+            self._answer = judge.update(scores, time.monotonic()), numbers
+
+    def _track(self, done):
+        """YOLO: keeps a box on the held thing, in its own thread."""
+        last = None
+        while not done.is_set():
+            frame = self._view
+            if frame is None or frame is last:
+                time.sleep(0.005)
+                continue
+            last = frame
+            self._box = self._yolo.update(frame, time.monotonic())
+            time.sleep(0.05)  # leave some time for the hand
+
     def _scan(self):
-        """Checks pictures with YOLO and sends the results, up to MAX_FPS times a second."""
-        recent, moves, held = deque(maxlen=WINDOW), ObjectMoves(), None  # last categories; path tracker; the product being held
-        tracker = learner.Tracker(self._model) if self._model else None
-        while self.active.is_set():
+        """Looks at pictures and sends what it sees, up to MAX_FPS times a second."""
+        judge, motion, moves, ring = Judge(self._eye.names), HeldMotion(), ObjectMoves(), Ring()
+        held, products, since = None, [], time.monotonic()  # the kind found last, its products, and when the screen opened
+        self._view, self._answer, self._box = None, (None, None), None  # the picture to look at, what it is, and where
+        self._yolo.box = None
+        done = threading.Event()
+        threading.Thread(target=self._think, args=(judge, done), name="smart-eye", daemon=True).start()
+        threading.Thread(target=self._track, args=(done,), name="yolo", daemon=True).start()
+        try:
+            self._follow(motion, moves, ring, held, products, since)
+        finally:
+            done.set()
             with self._lock:
-                frame, self._frame = self._frame, None  # take the newest picture
-            if self._own is not None and self.phone_lost:  # the phone's picture is black
+                self._frame = None
+
+    def _follow(self, motion, moves, ring, held, products, since):
+        """Follows what is held and sends the live picture with the newest answer."""
+        while self.active.is_set():
+            with self._lock:  # take the newest picture
+                frame, self._frame = self._frame, None
+            if self._own is not None and self.phone_lost:
                 self.send({"type": "scan", "source": "phone", "error": "The phone camera stopped: its picture is black. "
                            "Turn the phone's screen on and bring Iriun to the front."})
                 time.sleep(1)
@@ -199,30 +204,53 @@ class ObjectFinder:
                 time.sleep(0.01)
                 continue
             began = time.monotonic()
-            boxes = find(self._net, tracker, self._taught, frame)  # products in the picture
-            recent.append(boxes[0]["cat"] if boxes else None)  # remember the best category
-            seen = [c for c in recent if c]
-            cat = max(set(seen), key=seen.count) if seen else None  # the category seen most often lately
-            if cat and seen.count(cat) < AGREE:  # not seen often enough yet
-                cat = None
-            if boxes and boxes[0]["cat"] in self._taught:
-                cat = boxes[0]["cat"]  # the tracker is steady by itself
-            held = cat or held  # keep the last known product
-            move = moves.update(boxes[0]["box"] if boxes else None, time.monotonic())  # did the product draw a shape?
-            if move and held:
-                print(f"[finder] {held}: {move['name']} ({move['score']})")
-                self.send({"type": "object_gesture", "name": move["name"], "cat": held, "score": move["score"]})
+            self._view = frame
+            name, numbers = self._answer  # None while it is not clear
+            at = motion.update(frame)
+            if held is None and motion.still > STILL:  # nothing moved for a while: a wall, not something in a hand
+                name = NOTHING
+            message = {"type": "scan", "state": "thinking", "cat": None, "source": self.source}
+            if name == NOTHING:
+                message["state"], held = "empty", None  # put down: the next one starts fresh
+            elif name and name.startswith(OTHER):
+                message.update(state="other", thing=name[len(OTHER):])
+            elif name and held and name != held and self._doubt(name, began):
+                name = held  # one odd side of the same device must not change the answer
+                message.update(state="found", cat=held, products=products)
+            elif name:
+                if name != held:  # a new kind: look up what the store has
+                    held, products = name, self._ranked(name, numbers)
+                    print(f"[finder] {name}, {began - since:.1f} s after the screen opened; products: {products or 'none'}")
+                message.update(state="found", cat=name, products=products)
+            move = moves.update([at[0] - 0.1, at[1] - 0.1, at[0] + 0.1, at[1] + 0.1] if at else None, time.monotonic())
             h, w = frame.shape[:2]
-            small = cv2.resize(frame, (IMAGE_WIDTH, round(h * IMAGE_WIDTH / w)))  # smaller picture for the page
+            if held and products:  # a movement means something only once the product is known
+                if ring.update(at if motion.still == 0 else None, w / h, began):
+                    move = {"name": "circle", "score": 1.0}
+                if move:
+                    print(f"[finder] {held}: {move['name']} ({move['score']})")
+                    self.send({"type": "object_gesture", "name": move["name"], "cat": products[0], "score": move["score"]})
+                message["ring"] = ring.parts()
+                message["at"] = [round(float(v), 3) for v in at] if at and motion.still < 3 else None
+            if message["state"] in ("found", "thinking") and self._box is not None and motion.still <= STILL:
+                message["box"] = [round(float(v), 3) for v in self._box]
+            small = cv2.resize(frame, (IMAGE_WIDTH, round(h * IMAGE_WIDTH / w)))  # small live picture for the page
             ok, jpg = cv2.imencode(".jpg", small, [cv2.IMWRITE_JPEG_QUALITY, 60])
-            if not self.active.is_set():  # the screen closed meanwhile
+            if not self.active.is_set():  # the screen closed while this picture was checked
                 break
-            # The hub reads at most 64 KB per message; this picture is about 20 KB.
-            image = base64.b64encode(jpg).decode() if ok and len(jpg) < 40000 else None
-            self.send({"type": "scan", "boxes": boxes, "cat": cat, "image": image, "source": self.source})
-            time.sleep(max(0, 1 / MAX_FPS - (time.monotonic() - began)))  # wait so we check at most MAX_FPS a second
-        with self._lock:
-            self._frame = None
+            # The hub reads one message per line, up to 64 KB, so a picture that is too big is left out.
+            message["image"] = base64.b64encode(jpg).decode() if ok and len(jpg) < 40000 else None
+            self.send(message)
+            time.sleep(max(0, 1 / MAX_FPS - (time.monotonic() - began)))
+
+
+def whole(picture):
+    """A photo of any shape on a white square, so nothing of it is cut off."""
+    h, w = picture.shape[:2]
+    s = max(h, w)
+    page = np.full((s, s, 3), 255, np.uint8)
+    page[(s - h) // 2:(s - h) // 2 + h, (s - w) // 2:(s - w) // 2 + w] = picture
+    return page
 
 
 def _self_test():

@@ -1,8 +1,8 @@
-// Styles (girls / boys / neutral), turning 3D products, face, gaze, control object, product camera and try-on.
+// Styles (female / male / prefer not to say; girls, boys and neutral in the code), turning 3D products, face, gaze, control object, product camera and try-on.
 // Used by app.js and simple.js.
 
-// ---------- girls / boys / neutral look ----------
-const THEMES = { girls: 'Girl', boys: 'Boy', neutral: 'Neutral' };  // style id -> name shown
+// ---------- the three looks ----------
+const THEMES = { girls: 'Female', boys: 'Male', neutral: 'Prefer not to say' };  // style id -> name shown
 // Asked every time NOVA is opened (a new tab); a refresh of the same tab keeps the answer.
 function saveTheme(t) { sessionStorage.setItem('nova-theme', t); applyTheme(); tellStyle(); }  // save the chosen style, apply it, tell the context service
 function tellStyle() { if (state.theme) send({ type: 'activity', what: 'style', style: state.theme }); }  // tell the context service the style
@@ -42,11 +42,6 @@ function rotateByHand(msg) {  // called with every frame message while a model i
   }
   grab = now;
 }
-function turnByKey(key) {  // arrow keys turn, Q / E roll, R resets
-  const k = key.toLowerCase(), s = 0.15;  // s = turn step
-  if (k === 'r') return Nova3D.reset(state.rotating);
-  Nova3D.rotate(state.rotating, { arrowleft: -s, arrowright: s }[k] || 0, { arrowup: -s, arrowdown: s }[k] || 0, { q: s, e: -s }[k] || 0);
-}
 
 // ---------- facial expression (face_watcher.py) ----------
 // A smile or a frown on a product page is remembered by the context service and changes the page at once.
@@ -78,9 +73,9 @@ function syncFace() {  // tells the face watcher which features this page needs
 // The face watcher maps the eyes to the window after a 9-dot calibration and sends `gaze` points (0..1).
 // On Home: the card you look at for 1 s gets a soft ring, 2 s in one visit tells the context service you
 // looked at it (it moves up the next time Home opens), and every point is kept for the heatmap. Gaze never selects.
-const GAZE_DOTS = [[0.08, 0.1], [0.5, 0.1], [0.92, 0.1], [0.08, 0.5], [0.5, 0.5], [0.92, 0.5], [0.08, 0.9], [0.5, 0.9], [0.92, 0.9]];  // the 9 dot positions
+const GAZE_DOTS = [[0.5, 0.5], [0.08, 0.1], [0.5, 0.1], [0.92, 0.1], [0.92, 0.5], [0.92, 0.9], [0.5, 0.9], [0.08, 0.9], [0.08, 0.5]];  // the 9 dot positions
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));  // wait for ms milliseconds
-const gaze = { at: 0, id: null, since: 0, visit: {}, told: new Set(), dot: null };  // last time; card looked at and since when; seconds per card this visit; cards already told; debug dot
+const gaze = { at: 0, id: null, since: 0, visit: {}, told: new Set() };  // last time; card looked at and since when; seconds per card this visit; cards already told
 
 
 async function calibrateGaze() {  // shows the 9 dots one by one
@@ -92,26 +87,40 @@ async function calibrateGaze() {  // shows the 9 dots one by one
     if (state.route !== 'gazeCal') break;  // the user left the page
     Object.assign(dot.style, { left: `${x * 100}%`, top: `${y * 100}%` });  // move the dot
     dot.classList.remove('shrink'); void dot.offsetWidth; dot.classList.add('shrink');  // restart the shrink animation
-    await sleep(600);  // the eyes need a moment to reach the dot
+    await sleep(500);  // the eyes need a moment to reach the dot
     send({ type: 'command', cmd: 'gaze_point', x, y });  // collect samples for this dot
-    await sleep(1100);
+    await sleep(850);
     send({ type: 'command', cmd: 'gaze_point', x: null });  // stop collecting
   }
   dot.remove(); document.body.classList.remove('calibrating');
   if (state.route === 'gazeCal') send({ type: 'command', cmd: 'gaze_fit' });  // fit the model
 }
 function onGazeCalibrated(msg) {  // the face watcher finished the calibration
-  if (!msg.ok) return toast('warning', 'warning', 'Eye tracking did not start', 'I could not see your eyes well enough. Face the camera in good light and try again.');
-  state.gazeOn = true; state.heat = []; state.dwell = {}; state.gazeTime = 0; state.gazeError = msg.error;  // start fresh
-  toast('live', 'check', 'Eye tracking is on', `About ${Math.round(msg.error * 100)}% of the screen off. Press G to see where NOVA thinks you look.`, 6000);
+  if (state.route !== 'gazeCal') return;
+  if (!msg.ok) { go('home'); return toast('neutral', 'search', 'I could not see your eyes well', 'Face the camera in good light. You can do this again in History.'); }
+  state.gazeOn = state.gazeReady = true; state.heat = []; state.dwell = {}; state.gazeTime = 0; state.gazeError = msg.error;  // start fresh
   go('home');
+  toast('live', 'check', 'Ready', 'NOVA now sees which products you look at.');
+}
+// After signing in, the eyes follow a dot for about 12 seconds (9 places). From then on only the eyes count, never the
+// hand. My history has a button that stops all of this.
+function begin() {  // "Start" after signing in: first the dot, then Home
+  go(state.gazeOn && !state.gazeReady && !cmp.pid ? 'gazeCal' : 'home');
+}
+function newEyes() {  // somebody else signed in: their eyes are not known yet
+  state.gazeReady = false; state.heat = []; state.dwell = {}; state.gazeTime = 0;
+}
+function notices(on) {  // whether NOVA notices where this person looks; remembered on this computer
+  state.gazeOn = on; state.gazeReady = false;
+  localStorage.setItem('nova-notices', on ? 'on' : 'off');
+  if (!on) { state.heat = []; state.dwell = {}; state.gazeTime = 0; send({ type: 'command', cmd: 'gaze_start' }); }  // forget it all
+  syncFace();
 }
 function onGaze(msg) {  // a new gaze point arrived
-  if (!state.gazeOn) return;
+  if (!state.gazeOn || !state.gazeReady) return;
   const now = performance.now(), dt = Math.min((now - gaze.at) / 1000, 0.3);  // seconds since the last point (at most 0.3)
   gaze.at = now;
   const px = msg.x * innerWidth, py = msg.y * innerHeight;  // point in pixels
-  if (gaze.dot) Object.assign(gaze.dot.style, { left: `${px}px`, top: `${py}px` });  // move the debug dot (key G)
   if (state.route !== 'home') return;  // the rest is only for Home
   const card = document.elementFromPoint(px, py)?.closest('main .item');  // the product card under the point
   const id = card ? card.dataset.action.replace('product:', '') : null;
@@ -129,10 +138,6 @@ function onGaze(msg) {  // a new gaze point arrived
   if (gaze.visit[id] >= 2 && !gaze.told.has(id)) { gaze.told.add(id); tellActivity('looked', [id]); }  // 2 s: tell the context service once
 }
 function newHomeVisit() { gaze.visit = {}; gaze.told = new Set(); gaze.id = null; }  // Home opened again: reset the visit counters
-function toggleGazeDot() {  // key G: show or hide a dot where NOVA thinks you look
-  if (gaze.dot) { gaze.dot.remove(); gaze.dot = null; return; }
-  gaze.dot = document.body.appendChild(Object.assign(document.createElement('div'), { className: 'gaze-dot' }));
-}
 // The heatmap: the Home page as it was, with where the eyes rested drawn over it (blue = a little, red = a lot).
 function syncHeat() {
   const old = document.querySelector('.heat-canvas');
@@ -164,7 +169,7 @@ function syncHeat() {
 // A registered phone signs in by itself only after the user chose "With my phone".
 let btAuto = null;  // the last bt_auto value sent
 function syncPhone() {
-  const want = state.route === 'welcome' && !state.user;
+  const want = state.route === 'welcome' && !state.user && !state.params.fresh;  // not while a new account is made
   if (want !== btAuto && send({ type: 'command', cmd: 'bt_auto', on: want }) !== false) btAuto = want;
 }
 function onMood(msg) {  // the face watcher saw a new expression
@@ -228,7 +233,7 @@ const MOVES = { circle: 'circle', swipe_left: 'moved left', swipe_right: 'moved 
 function onObjectMove(msg) {
   const p = product(msg.cat);
   if (state.route !== 'camera' || !p || !MOVES[msg.name]) return;
-  if (msg.name !== 'circle') return toast('neutral', 'camera', `${p.name} ${MOVES[msg.name]}`, 'Draw a circle with it to open its page.');  // a line: just say so
+  if (msg.name !== 'circle') return toast('neutral', 'camera', `${p.name} ${MOVES[msg.name]}`, 'Move it once around the ring to open its page.');  // a line: just say so
   toast('action', 'camera', 'Circle recognized', `Opening the ${p.name}. Make a fist to come back.`);
   go('product', { id: p.id });  // a circle opens the product
 }
@@ -236,23 +241,28 @@ function onObjectMove(msg) {
 // ---------- AR virtual try-on ----------
 // The gesture service sends the camera picture and where the watch / phone goes on the hand (tryon.py); the model
 // is drawn by nova3d.js in a canvas placed over the picture at that spot.
-const TRYON = ['watch', 'phone'];  // products that can be tried on
-const TRYON_TIP = { watch: 'Show me your wrist', phone: 'Hold up your open hand' };  // hint before the hand is found
-let tryonOn = false;  // whether tryon_start was sent
-function syncTryon() {  // start or stop the try-on stream with the page
-  const want = state.route === 'tryon';
-  if (want !== tryonOn && send({ type: 'command', cmd: want ? 'tryon_start' : 'tryon_stop' }) !== false) tryonOn = want;
+const TRYON_TIP = { watch: 'Show me the back of your wrist', headphones: 'Look at the camera' };  // kinds that are worn
+// Kinds that are held in the palm at their real size, with the usual length of their longest side in cm ("cm" in
+// product.json says it better for one product).
+const HELD = { phone: 15, tablet: 20, mouse: 12, charger: 7, speaker: 12, powerbank: 14, gamepad: 15, camera: 11 };
+const PALM_CM = 9.5;  // from the wrist to the middle knuckle
+const tipFor = (p) => TRYON_TIP[p.kind] || 'Hold up your open hand';
+const canTry = (p) => !!p && (p.kind in TRYON_TIP || p.kind in HELD) && p.wear !== false;
+let tryonOn = null;  // what the gesture service was told: 'hand', 'head' or null
+function syncTryon() {  // start / stop the try-on pictures with the screen
+  const want = state.route !== 'tryon' ? null : (product(state.params.id) || {}).kind === 'headphones' ? 'head' : 'hand';
+  if (want !== tryonOn && send({ type: 'command', cmd: want ? 'tryon_start' : 'tryon_stop', on: want }) !== false) tryonOn = want;
 }
 function onTryon(msg) {  // a new try-on picture and pose
   const view = state.route === 'tryon' && document.querySelector('.tryon-view');
   if (!view) return;
   if (msg.image) { view.querySelector('.scan-view').src = `data:image/jpeg;base64,${msg.image}`; view.classList.add('live'); }  // show the picture
-  const id = state.params.id, pose = msg.pose && msg.pose[id], cv = view.querySelector('.tryon-model');  // this product's pose
+  const id = state.params.id, kind = product(id).kind, held = kind in HELD, pose = msg.pose && msg.pose[held ? 'phone' : kind], cv = view.querySelector('.tryon-model');  // this product's pose
   view.classList.toggle('posed', !!pose);
-  const tip = pose ? `The ${product(id).name} follows your hand` : TRYON_TIP[id], status = view.querySelector('.tryon-status');
+  const tip = pose ? `The ${product(id).name} follows ${kind === 'headphones' ? 'your head' : 'your hand'}` : tipFor(product(id)), status = view.querySelector('.tryon-status');
   if (status.textContent !== tip) status.textContent = tip;
   if (!pose) return;  // no hand: nothing to place
-  const w = view.clientWidth, h = view.clientHeight, side = pose.size * w;  // model size in pixels
+  const w = view.clientWidth, h = view.clientHeight, side = pose.size * w * (held ? ((product(id).cm || HELD[kind]) / PALM_CM) * Nova3D.perUnit(id) : 1);  // model size in pixels
   Object.assign(cv.style, { left: `${pose.x * w - side / 2}px`, top: `${pose.y * h - side / 2}px`, width: `${side}px`, height: `${side}px` });  // place the 3D canvas on the hand
   Nova3D.setPose(id, pose.R);  // turn the model like the hand
 }
@@ -263,21 +273,52 @@ function startOrStopScan() {  // start or stop YOLO with the camera page
   if (want) { state.scan ||= { status: 'starting', cat: null }; renderScanResults(); }
   if (want !== scanning && send({ type: 'command', cmd: want ? 'scan_start' : 'scan_stop' }) !== false) scanning = want;
 }
-function onScan(msg) {  // a new YOLO result
+function onScan(msg) {
   if (state.route !== 'camera') return;
-  const boxes = msg.boxes || [], cat = msg.cat || state.scan.cat, status = msg.error ? 'error' : 'on';  // keep the last found product
+  const s = state.scan, was = JSON.stringify([s.status, s.error, s.answer, s.slow]);
   if (msg.image) {  // show the live picture
     document.querySelector('.scan-view').src = `data:image/jpeg;base64,${msg.image}`;
     document.querySelector('.scan').classList.add('live');
   }
-  document.querySelector('.scan-boxes').innerHTML = boxes.map((b) =>  // draw a box with a label for each product found
-    `<div class="scan-box" style="left:${b.box[0] * 100}%;top:${b.box[1] * 100}%;width:${(b.box[2] - b.box[0]) * 100}%;height:${(b.box[3] - b.box[1]) * 100}%"><span>${b.label} · ${Math.round(b.score * 100)}%</span></div>`).join('');
-  if (msg.cat && !state.scan.live) state.scan.handOn = false;  // a product was just picked up
-  state.scan.live = msg.cat || null;
-  const found = cat && CATEGORIES.find((c) => c.id === cat);
+  if (msg.state === 'found' && !s.live) s.handOn = false;  // a product was just picked up
+  s.live = msg.state === 'found' ? msg.cat : null;
+  s.status = msg.error ? 'error' : 'on'; s.error = msg.error;
+  if (msg.state === 'found') { s.cat = msg.cat; s.answer = { kind: msg.cat, products: msg.products || [] }; }  // the answer stays until there is another one
+  else if (msg.state === 'other') { s.cat = null; s.answer = { thing: msg.thing }; }
+  if (msg.state !== 'thinking') s.unsure = 0;
+  else s.unsure ||= performance.now();
+  s.slow = !!s.unsure && performance.now() - s.unsure > 2500;  // it cannot tell for a while: ask to turn the device
   const where = msg.source === 'phone' ? 'Phone camera · ' : msg.source === 'laptop' ? 'Laptop camera · ' : '';
-  document.querySelector('.scan-status').textContent = where + (msg.error ? 'Not available' : found ? `${found.name} found` : 'Searching…');
-  const changed = status !== state.scan.status || msg.error !== state.scan.error || cat !== state.scan.cat;
-  Object.assign(state.scan, { status, error: msg.error, cat });
-  if (changed) renderScanResults();  // redraw the result card only when something changed
+  document.querySelector('.scan-status').textContent = where + (msg.error ? 'Not available' : s.live ? `${KINDS[s.live].name} found` : s.slow ? 'Move it closer, or turn it a little' : msg.state === 'thinking' ? 'Looking…' : 'Ready');
+  // YOLO's box, which follows the held thing, with CLIP's name on it
+  const held = document.querySelector('.held-box');
+  held.classList.toggle('on', !!msg.box); held.classList.toggle('sure', !!s.live);
+  if (msg.box) Object.assign(held.style, { left: `${msg.box[0] * 100}%`, top: `${msg.box[1] * 100}%`, width: `${(msg.box[2] - msg.box[0]) * 100}%`, height: `${(msg.box[3] - msg.box[1]) * 100}%` });
+  held.firstElementChild.textContent = s.live ? KINDS[s.live].name : '…';
+  // the ring: shown once a product we sell is known
+  const ring = document.querySelector('.scan-ring'), lit = msg.ring || [];
+  ring.classList.toggle('on', !!(s.answer && s.answer.products && s.answer.products.length) && !msg.error);
+  ring.querySelectorAll('path').forEach((p, i) => p.classList.toggle('lit', lit.includes(i)));
+  const dot = ring.querySelector('.dot'), view = document.querySelector('.scan');
+  dot.classList.toggle('on', !!msg.at);
+  if (msg.at) { dot.setAttribute('cx', ((msg.at[0] - 0.5) * 100 * view.clientWidth) / view.clientHeight); dot.setAttribute('cy', (msg.at[1] - 0.5) * 100); }
+  if (JSON.stringify([s.status, s.error, s.answer, s.slow]) !== was) renderScanResults();
+}
+
+// ---------- the store's data ----------
+// Who the orders belong to: the signed-in person, or this visit of a guest.
+function buyer() {
+  const id = state.user && state.user.userId;
+  if (id && id !== 'GUEST') return id;
+  let guest = sessionStorage.getItem('nova-guest');
+  if (!guest) sessionStorage.setItem('nova-guest', guest = `GUEST-${crypto.randomUUID()}`);
+  return guest;
+}
+// The products changed (admin page, or an order). Home waits until it is opened again, so nothing moves under the hand.
+async function onCatalog() {
+  await loadCatalog();
+  for (const id of Object.keys(state.cart)) if (!product(id)) delete state.cart[id];  // no longer sold
+  if (['product', 'tryon'].includes(state.route) && !product(state.params.id)) go('home');
+  else if (state.route === 'cart') render();
+  renderHeader();
 }

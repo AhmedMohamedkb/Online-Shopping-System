@@ -34,12 +34,18 @@ def detect(landmarker, frame, ts):
 
 def detect_3d(landmarker, frame, ts):
     """Like detect, plus the same 21 points in real space [(x, y, z), ...] in metres: (points, world)."""
+    return detect_hand(landmarker, frame, ts)[:2]
+
+
+def detect_hand(landmarker, frame, ts):
+    """Like detect_3d, plus which hand it is ("Left" or "Right", as MediaPipe names it): (points, world, side)."""
     image = mp.Image(image_format=mp.ImageFormat.SRGB, data=cv2.cvtColor(frame, cv2.COLOR_BGR2RGB))  # OpenCV uses BGR, MediaPipe wants RGB
     result = landmarker.detect_for_video(image, ts)  # find the hand
     if not result.hand_landmarks:  # no hand in the picture
-        return None, None
+        return None, None, None
     return ([(p.x, p.y) for p in result.hand_landmarks[0]],  # points on the picture (0..1)
-            [(p.x, p.y, p.z) for p in result.hand_world_landmarks[0]])  # points in real space (metres)
+            [(p.x, p.y, p.z) for p in result.hand_world_landmarks[0]],
+            result.handedness[0][0].category_name)  # points in real space (metres)
 
 
 def direction_ok(gesture, points):

@@ -23,25 +23,43 @@ import time  # clock and waiting
 
 from bus import BusClient  # connection to the hub
 from paths import DATA  # the data folder
+from store import Store  # the products
 
 HISTORY = DATA / "context.json"  # file where each user's history is saved
 LISTS = ("viewed", "bought", "liked", "disliked", "looked")  # the history lists kept for each user
-PRODUCTS = ["phone", "laptop", "mouse", "watch", "tv", "headphones", "charger", "cable",  # the 9 products, in catalogue order
-            "tablet"]
-NAMES = {"phone": "phone", "laptop": "laptop", "mouse": "mouse", "watch": "watch", "tv": "TV",  # how to write each product in a sentence
-         "headphones": "headphones", "charger": "charger", "cable": "cable",
-         "tablet": "tablet"}
-PAIRS = {"phone": ["charger", "cable", "headphones"], "laptop": ["mouse", "headphones", "charger"],  # products that go well together, best first
-         "mouse": ["laptop", "headphones"], "watch": ["phone", "charger"], "tv": ["headphones", "cable"],
-         "headphones": ["phone", "charger"], "charger": ["cable", "phone"], "cable": ["charger", "phone"],
-         "tablet": ["charger", "headphones"]}  # what goes with the tablet
+KIND_PAIRS = {"phone": ["charger", "cable", "headphones"], "laptop": ["mouse", "headphones", "charger"],  # kinds that go well together, best first
+              "mouse": ["laptop", "headphones"], "watch": ["phone", "charger"], "tv": ["headphones", "cable"],
+              "headphones": ["phone", "charger"], "charger": ["cable", "phone"], "cable": ["charger", "phone"],
+              "tablet": ["charger", "headphones"], "speaker": ["phone", "charger"], "powerbank": ["cable", "phone"],
+              "gamepad": ["tv", "headphones"], "keyboard": ["mouse", "laptop"], "camera": ["powerbank", "laptop"]}
+SAY = {"tv": "TV", "powerbank": "power bank", "gamepad": "game controller"}  # kinds that are not written like their id
+PRODUCTS, KIND, NAMES, PAIRS = [], {}, {}, {}  # product ids in the store's order; each one's kind, name and matching products
+
+
+def load_products(products):
+    """Takes over the store's products: [{"id", "kind", "name"}, ...]."""
+    PRODUCTS[:] = [p["id"] for p in products]
+    for d in (KIND, NAMES, PAIRS):
+        d.clear()
+    KIND.update({p["id"]: p["kind"] for p in products})
+    NAMES.update({p["id"]: SAY.get(p["kind"], p["kind"]) if p["id"] == p["kind"] else p["name"] for p in products})
+    for p in products:  # the first product of every matching kind, then the second ones
+        kinds = [of_kind(k) for k in KIND_PAIRS.get(p["kind"], [])]
+        PAIRS[p["id"]] = [row[i] for i in range(max(map(len, kinds), default=0)) for row in kinds if i < len(row)][:3]
+
+
+def of_kind(kind):
+    """The products of one kind, in the store's order. Suggestions use the first two, so the top of Home stays mixed."""
+    return [p for p in PRODUCTS if KIND[p] == kind]
+
+
 TIMES = {  # name: (greeting, products, reason)  # part of the day: (greeting, products to suggest, reason shown)
     "morning": ("Good morning", ["watch", "laptop"], "Start your day"),
     "afternoon": ("Good afternoon", ["laptop", "mouse"], "For work and study"),
     "evening": ("Good evening", ["tv", "headphones"], "Relax tonight"),
     "night": ("Hello, night owl", ["charger", "cable"], "Charge while you sleep"),
 }
-STYLES = {"girls": ["watch", "headphones"], "boys": ["mouse", "laptop"]}  # products that match each style
+STYLES = {"girls": ["watch", "headphones"], "boys": ["mouse", "laptop"]}  # kinds that match each style
 SEEN_FOR = 300  # seconds a product found by the camera still counts
 SHOW = 4        # how many of the first products get a reason
 
@@ -70,10 +88,12 @@ def decide(user=None, history=None, seen=None, hour=12, style=None):
         if points > reason.get(product, (0,))[0]:  # stronger than its current reason
             reason[product] = (points, why)
 
-    if seen:  # the camera saw a product
-        for i, p in enumerate(PAIRS[seen]):  # products that go with it, best first
-            add(p, 20 - 6 * i, f"Goes with the {NAMES[seen]} you showed me")
-        score[seen] -= 10  # the user already has that one
+    if seen:  # the camera saw this kind of device
+        for i, k in enumerate(KIND_PAIRS.get(seen, [])):  # kinds that go with it, best first
+            for n, p in enumerate(of_kind(k)[:2]):
+                add(p, 20 - 6 * i - n, f"Goes with the {SAY.get(seen, seen)} you showed me")
+        for p in of_kind(seen):
+            score[p] -= 10  # the user already has one
     if bought:  # the user bought something before
         for i, p in enumerate(PAIRS[bought[-1]]):  # products that go with the newest purchase
             add(p, 12 - 4 * i, f"Goes with your {NAMES[bought[-1]]}")
@@ -87,10 +107,12 @@ def decide(user=None, history=None, seen=None, hour=12, style=None):
     for p in history.get("disliked", []):  # the user frowned at it or said "Not for me"
         score[p] -= 8
     greeting, products, why = TIMES[part_of_day(hour)]  # suggestions for this time of day
-    for i, p in enumerate(products):
-        add(p, 4 - i, why)
-    for p in STYLES.get(style, []):  # suggestions for the chosen style
-        add(p, 2, "Matches your style")
+    for i, k in enumerate(products):
+        for n, p in enumerate(of_kind(k)[:2]):
+            add(p, 4 - i - 0.1 * n, why)
+    for k in STYLES.get(style, []):  # suggestions for the chosen style
+        for p in of_kind(k)[:2]:
+            add(p, 2, "Matches your style")
     for p in set(bought):  # products already bought go to the end
         score[p] -= 15
 
@@ -140,9 +162,11 @@ class ContextService:
                     self.history()["visits"] += 1  # count the visit
                     self.save()
             elif kind == "scan":  # the camera found a product
-                if msg.get("cat") not in PAIRS:  # not one of our products
+                if msg.get("cat") not in KIND_PAIRS:  # not a kind of device we know
                     return
                 self.seen, self.seen_at = msg["cat"], time.monotonic()
+            elif kind == "catalog":  # a product was added, changed or sold
+                load_products(Store().products())
             elif kind == "activity":  # the user did something on the page
                 self.activity(msg)
             else:  # other messages do not change the content
@@ -181,6 +205,7 @@ class ContextService:
 
     def run(self):
         """Connects to the hub and refreshes the content every 5 seconds."""
+        load_products(Store().products())
         self.bus.start()
         while True:
             time.sleep(5)  # the time of day changes by itself
@@ -188,6 +213,7 @@ class ContextService:
 
 
 def _self_test():
+    load_products([{"id": k, "kind": k, "name": k} for k in ("phone", "laptop", "mouse", "watch", "tv", "headphones", "charger", "cable", "tablet")])
     """Checks the rules without a camera or hub."""
     first = lambda **k: decide(**k)["order"][0]  # the first product for a situation
     assert first(hour=8) == "watch" and first(hour=14) == "laptop" and first(hour=19) == "tv" and first(hour=1) == "charger"  # time of day
@@ -219,6 +245,9 @@ def _self_test():
     assert sent[-1]["history"]["viewed"] == ["tv"] and sent[-1]["history"]["bought"] == []  # only real products are kept
     for seen in (None, *PRODUCTS):  # the order always holds every product once
         assert sorted(decide(seen=seen)["order"]) == sorted(PRODUCTS)
+    load_products([{"id": k, "kind": k, "name": k} for k in ("phone", "watch", "charger")] + [{"id": "acme-x", "kind": "phone", "name": "Acme X"}])
+    assert PAIRS["watch"] == ["phone", "charger", "acme-x"] and decide(seen="watch", hour=19)["order"][:2] == ["phone", "acme-x"]
+    assert decide(seen="speaker", hour=19)["order"]  # a kind the store does not sell
     print("context self-test passed")
 
 

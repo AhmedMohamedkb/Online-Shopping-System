@@ -33,9 +33,9 @@ HCI course project (CS484, Fall 2026), plus an AR viewer built in Unity.
 ├─ 02_Survey_and_Critique/
 ├─ 03_PACT_Analysis_and_User_Scenario/
 ├─ 04_Application_Design_and_HCI_Principles/
-├─ 05_App_Design_Screens/         21 screens of the app, named by page (01_Choose_Style … 21_Gaze_Heatmap)
+├─ 05_App_Design_Screens/         24 screens of the app, named by page (01_Welcome … 24_My_Orders)
 ├─ 06_Project_Report/             the project report (.docx + .pdf)
-├─ 07_Experiments/                comparison test guide, consent form, experiment with 5 users
+├─ 07_Experiments/                experiment with 5 users and its ANOVA results
 ├─ 08_Heuristic_Evaluation/
 ├─ 09_Final_Paper/                the final paper and its Turnitin similarity report
 └─ 10_Presentation/               the presentation slides (.pptx: download to view, GitHub cannot preview it)
@@ -55,6 +55,22 @@ conda create -p 01_Application\05_python-env python=3.10 -y
 
 (`--no-deps` because face-recognition asks for `dlib`, which needs a C++ build; `dlib-bin` is the same library prebuilt.)
 
+## Products, orders and the smart camera
+
+- **Products need no code.** Each one is a folder in `01_interface/catalog/` with `product.json` and, if you have them,
+  `model.glb` (its 3D model) and `photo.jpg`. Add and change them with the mouse at **http://localhost:8000/admin.html**.
+  A product without a `.glb` gets a simple model of its kind. Compressed (Draco) files cannot be read.
+- **Home** has sections and pages of 9 products. Stock and demo orders are kept in `04_data/store.db` (SQLite, not on GitHub).
+- **The camera page knows 14 kinds of devices without being taught.** YOLO finds the held device and follows it with a box; CLIP (`04_data/models/clip_vision.onnx`) compares
+  the picture with words (`kinds.npz`). It answers once, when one kind has been clearly ahead for a moment, and otherwise
+  asks to move the device closer or turn it. To add a new kind, see `03_tools/make_kinds.py`.
+- **Try it on**: watches on the wrist, headphones on the head, and phones, tablets, mice, speakers, controllers, cameras,
+  chargers and power banks in the palm at their real size (`cm` in `product.json`). `"wear": false` hides the button.
+- **What caught your eye** (heatmap): only the eyes count, never the hand. After signing in, the eyes follow a dot for
+  about 12 seconds; then NOVA knows where they look on Home. A fist skips it, and *History > Stop noticing where I look* turns it off and forgets it.
+- **New accounts**: *Make a new account*, choose your phone in the Bluetooth list and type a name.
+- The 3D models are free models from Sketchfab (CC BY 4.0); their makers are listed in `01_interface/catalog/CREDITS.md`.
+
 ## Run the store
 
 Double-click **`01_NOVA_App/1_START_NOVA.bat`**. It starts the hub and all services and opens http://localhost:8000.
@@ -63,7 +79,8 @@ Close the window to stop everything.
 - `1_START_NOVA.bat --preview` shows the camera with the hand skeleton (nothing is recorded).
 - `1_START_NOVA.bat --camera 1` uses another camera.
 - No phone? Press **S** on the Welcome screen to sign in as a guest.
-- The mouse is switched off; the keyboard works as a fallback: arrow keys, Enter, Esc.
+- The mouse and the keyboard are switched off: only the hand, the control object and the camera work. The keys C, N, F
+  and X are for the person running a user test. Without a Bluetooth phone, *Continue as a guest* opens the store.
 
 Session flow: choose **girl, boy or neutral**, then **With my phone** or **With my face**. With the phone, open its
 Bluetooth settings so it is visible, point at it in the list and pinch. It is saved to `04_data/users.json`, and next
@@ -86,7 +103,7 @@ Only a pinch ever confirms. Highlighting, camera detection, gaze and expressions
 - **`3_RECORD_GESTURES.bat`**: press 1–9 to choose a gesture, hold an open palm until **RECORDING** shows, make the move.
   5 clips per gesture, **U** undo, **Q** quit; then it trains and tests. `--evaluate` only tests.
   Clips go to `04_data/gesture_dataset/`.
-- **`4_TEACH_PRODUCTS.bat`**: two short videos of each product (and two of "nothing"), saved in `04_data/product_dataset/`.
+- **`4_TEACH_PRODUCTS.bat`** (the older method, kept for the measurements in the paper; the store no longer needs it): two short videos of each product (and two of "nothing"), saved in `04_data/product_dataset/`.
 - **`5_TEST_CONTROL_OBJECT.bat`**: learns the color of a held object that then works like a joystick (up = next,
   down = previous, right = select, left = back). Delete `04_data/control_object.npz` to switch it off.
 - **`2_START_NOVA_PHONE.bat`**: uses an Android phone running **IP Webcam** as the face camera (same Wi-Fi, phone on a
@@ -100,7 +117,8 @@ Only a pinch ever confirms. Highlighting, camera detection, gaze and expressions
 - **Gaze heatmap:** a 9-dot calibration, then the product you look at is ringed and moves up on Home.
   "My history" → "See where you looked" shows the heatmap.
 - **Comparison test + ANOVA:** key **C** compares the hand with the control object. Then run **`6_ANOVA_RESULTS.bat`**.
-  Guide: `03_Documentation/07_Experiments/Comparison_Test.md`.
+  Press **C**, type the participant number and press Enter; **N** starts a task, **F** marks it failed. The participant
+  rates each technique with the hand. Results: `03_Documentation/07_Experiments/`.
 - **9-task user experiment:** key **X** on the store page. See `03_Documentation/07_Experiments/`.
   Results go to `04_data/experiments/results.csv`.
 
@@ -182,6 +200,11 @@ Run from `01_NOVA_App`. Each one prints "... self-test passed" (no camera needed
 Point the webcam at a NOVA card and the 3D product stands on it with a price tag that turns to face you.
 Product cards (`Targets/cards/phone.png`, `laptop.png`, ...) always show their product; the **platform** card is the
 browse card (left / right arrows change the product). Drag with the mouse to turn a product, **R** resets.
+
+**Section cards** (`section-audio.png`, `section-phones.png`, ...) show the products of one section; the arrows change the
+product on the card you looked at last. The products come from the store's folder (`01_interface/catalog/`), with their
+`model.glb` if they have one, so a product added on the admin page is in the viewer the next time you press Play. Before
+building an app, use the menu *NOVA > Copy the products for a build*.
 
 1. **Once per computer / Vuforia account:**
    - Get a Basic license key at https://developer.vuforia.com and paste it in `02_NOVA_AR_Unity/vuforia_license.txt`.

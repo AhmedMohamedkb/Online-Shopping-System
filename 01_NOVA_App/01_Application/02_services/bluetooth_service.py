@@ -13,6 +13,7 @@ Usage:
   python bluetooth_service.py          run the service
   python bluetooth_service.py --list   list nearby devices once
 """
+import re
 import argparse  # reads the command-line options
 import asyncio  # runs the scans at the same time
 import json  # reads and writes users.json
@@ -21,7 +22,7 @@ import sys  # platform check and output streams
 
 from bus import BusClient  # connection to the hub
 
-from paths import USERS_FILE  # the registered phones file
+from paths import DATA, USERS_FILE  # the data folder and the registered phones file
 SCAN_SECONDS = 6  # length of one scan
 SCAN_PAUSE = 2  # pause between scans
 CLASSIC_AQS = 'System.Devices.Aep.ProtocolId:="{e0cbf06c-cd8b-4647-bb8a-263b43f0f974}"'  # Windows filter: classic Bluetooth devices only
@@ -168,9 +169,13 @@ async def major_class(address):
         return ""
 
 
+# Low Energy devices do not always say what they are, but their names do.
+NOT_PHONE = re.compile(r"watch|band\b|buds|pods|headphone|headset|speaker|soundcore|jbl|\btv\b|keyboard|mouse|printer", re.I)
+
+
 async def find_phones(seconds=SCAN_SECONDS):
     """Phones that are really nearby: discoverable ones, and paired ones that answer."""
-    devices = [d for d in await scan(seconds) if d["name"]]  # every named device
+    devices = [d for d in await scan(seconds) if d["name"] and not NOT_PHONE.search(d["name"])]  # every named device that can be a phone
     known = paired_phones()
     here, asked = [], []  # phones surely here; paired phones we must ask
     for d in devices:
@@ -208,23 +213,37 @@ def load_users():
         return []
 
 
+def old_ids():
+    """Every user number that has a saved history."""
+    try:
+        return list(json.loads((DATA / "context.json").read_text(encoding="utf-8")))
+    except (OSError, ValueError):  # no history yet
+        return []
+
+
 def owner(device, users):
-    """The registered user this device belongs to (matched by address or by name), or None."""
+    """The registered user this device belongs to, or None. The address decides; the name is only used for Low Energy
+    devices, which change their address. So two people whose phones have the same name get two accounts."""
     for user in users:
-        keys = {k.upper() for k in user.get("devices", [])}
-        if device["address"] in keys or (device["name"] and device["name"].upper() in keys):
+        if device["address"] in {k.upper() for k in user.get("devices", [])}:
             return user
+    if device.get("kind") != "classic" and device["name"]:
+        for user in users:
+            if device["name"].upper() in {k.upper() for k in user.get("devices", [])}:
+                return user
     return None
 
 
-def register(device):
-    """Saves the device in users.json (a new user unless it is already registered) and returns its user."""
+def register(device, called=None):
+    """Saves the device in users.json (a new account unless it is already registered) and returns its user.
+    called: the name the person typed for a new account."""
     users = load_users()
     user = owner(device, users)
     if user is None:  # a new user
         name = device["name"] or "Guest"
-        name = name.split("'s ")[0] if "'s " in name else name  # "Adham's Galaxy" -> "Adham"
-        user = {"userId": f"U{len(users) + 1:03}", "name": name, "devices": []}  # U001, U002, ...
+        name = called or (name.split("'s ")[0] if "'s " in name else name)  # "Adham's Galaxy" -> "Adham"
+        ids = [u["userId"] for u in users] + old_ids()  # a deleted account's number is not used again while its history is there
+        user = {"userId": f"U{max([int(i[1:]) for i in ids if i[1:].isdigit()] + [0]) + 1:03}", "name": name, "devices": []}  # U001, U002, ...
         users.append(user)
     user["devices"] = sorted(set(user["devices"]) | {device["address"]} | ({device["name"]} if device["name"] else set()))  # add address and name
     USERS_FILE.write_text(json.dumps({"users": users}, indent=2), encoding="utf-8")
@@ -261,8 +280,9 @@ class BluetoothService:
         elif msg.get("cmd") == "bt_scan" and self.loop:  # scan again now
             self.loop.call_soon_threadsafe(self.rescan.set)
         elif msg.get("cmd") == "bt_choose" and msg.get("address"):  # the user pinched their phone
-            device = {"name": msg.get("name") or "", "address": msg["address"].upper(), "rssi": msg.get("rssi")}
-            self.sign_in(register(device), device)
+            device = {"name": msg.get("name") or "", "address": msg["address"].upper(), "rssi": msg.get("rssi"), "kind": msg.get("kind")}
+            called = "".join(c for c in str(msg.get("as") or "") if c.isalnum() or c in " -_.").strip()[:20]
+            self.sign_in(register(device, called), device)
 
     def sign_in(self, user, device):
         """Sends the sign-in message."""

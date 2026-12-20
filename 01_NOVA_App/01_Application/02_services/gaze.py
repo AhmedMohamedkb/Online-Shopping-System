@@ -1,8 +1,8 @@
 """Gaze tracking (Lab 7): where on the screen the user is looking, from the face points of MediaPipe Face Landmarker.
 
 No extra library or model: FaceWatcher already finds 478 face points, including both irises (468 and 473).
-features() turns one face into 6 numbers: where each iris sits between the eye corners and lids, the eye-look
-scores, and where the head is. A short calibration (the user looks at 9 dots) fits a ridge regression from
+features() turns one face into 9 numbers: where each iris sits between the eye corners and lids, the eye-look
+scores, and where the head is and turns. Only the face is used, never the hand. A short calibration (the user looks at 9 dots) fits a ridge regression from
 those numbers to the screen; after that every face gives a gaze point (x, y from 0 to 1 of the browser window).
 
 A webcam is not an eye tracker: the point is right to about a tenth of the screen, which is enough to
@@ -19,24 +19,35 @@ BLINK = 0.6       # eyeBlink above this means the iris is hidden (open eyes scor
 MIN_DOTS = 6      # calibration dots that must have samples
 MIN_SAMPLES = 3   # samples needed for a dot to count
 RIDGE = 0.05      # keeps the fit steady when two features move together (head and eyes)
+# The least a number must change to count as a change (same order as in features). The head is still during the
+# calibration, and without this a small head movement later would throw the point to the edge of the screen.
+FLOOR = np.array([0.03, 0.02, 0.03, 0.08, 0.08, 0.06, 0.06, 0.06, 0.06])
 SMOOTH = 0.35     # weight of the newest point; lower is steadier but slower
 
 
 def features(points, blend):
-    """points: 478 face points [x, y] (0..1). blend: blendshape scores. -> 6 numbers, or None during a blink."""
+    """points: 478 face points [x, y] (0..1). blend: blendshape scores. -> 9 numbers, or None during a blink."""
     both = lambda name: (blend.get(name + "Left", 0) + blend.get(name + "Right", 0)) / 2  # average of the left and right eye score
     if both("eyeBlink") > BLINK:  # eyes closed: no reading
         return None
-    p = np.asarray(points, dtype=float)  # points as a number array
-    across, down = [], []  # iris position inside each eye
+    p = np.asarray(points, dtype=float) * (4 / 3, 1)  # points as a number array; the picture is 4 wide and 3 high
+    across, down, opening = [], [], []  # iris position inside each eye, and how open it is
     for outer, inner, top, bottom, iris in EYES:
-        across.append((p[iris, 0] - p[outer, 0]) / (p[inner, 0] - p[outer, 0] or 1e-6))  # 0 = at the outer corner, 1 = at the inner corner
-        down.append((p[iris, 1] - p[top, 1]) / (p[bottom, 1] - p[top, 1] or 1e-6))  # 0 = at the upper lid, 1 = at the lower lid
-    # Looking to one side turns one eye out and the other in.
+        line = p[inner] - p[outer]  # from corner to corner
+        wide = np.hypot(*line) or 1e-6
+        along, off = line / wide, np.array([-line[1], line[0]]) / wide  # along the eye, and square to it (a tilted head does not matter)
+        off = off if off[1] > 0 else -off  # always downwards
+        across.append((p[iris] - p[outer]) @ along / wide)  # 0 = at the outer corner, 1 = at the inner corner
+        down.append((p[iris] - (p[outer] + p[inner]) / 2) @ off / wide)  # below the line between the corners
+        opening.append((p[bottom] - p[top]) @ off / wide)  # the lids follow the eye up and down
+    # Looking to one side moves the iris out in one eye and in in the other.
+    turn = (across[1] - across[0]) / 2
     side = (blend.get("eyeLookOutLeft", 0) - blend.get("eyeLookInLeft", 0)
             + blend.get("eyeLookInRight", 0) - blend.get("eyeLookOutRight", 0)) / 2
     up = both("eyeLookUp") - both("eyeLookDown")  # positive when looking up
-    return np.array([np.mean(across), np.mean(down), side, up, p[NOSE, 0], p[NOSE, 1]])  # the 6 numbers
+    left, right = p[list(EYES[0][:2])].mean(0), p[list(EYES[1][:2])].mean(0)  # the middle of each eye
+    head = (p[NOSE] - (left + right) / 2) / (np.hypot(*(right - left)) or 1e-6)  # the nose moves in the face when the head turns
+    return np.array([turn, np.mean(down), np.mean(opening), side, up, *head, *p[NOSE]])  # the 9 numbers
 
 
 class Gaze:
@@ -64,14 +75,18 @@ class Gaze:
             dots[target] = dots.get(target, 0) + 1
         if sum(n >= MIN_SAMPLES for n in dots.values()) < MIN_DOTS:  # not enough dots with enough samples
             return None
+        return self.solve(samples)
+
+    def solve(self, samples):
+        """The ridge regression from [(features, (x, y)), ...]. Returns its average error."""
         x = np.array([f for f, _ in samples])  # inputs: the face numbers
         y = np.array([t for _, t in samples])  # outputs: the dot positions
-        mean, scale = x.mean(0), x.std(0) + 1e-6  # used to bring every feature to the same size
+        mean, scale = x.mean(0), np.maximum(x.std(0), FLOOR)  # used to bring every feature to the same size
         a = np.hstack([np.ones((len(x), 1)), (x - mean) / scale])  # scaled features with a column of 1s for the offset
         penalty = RIDGE * len(x) * np.eye(a.shape[1])  # ridge penalty keeps the weights small
         penalty[0, 0] = 0  # the offset (middle of the screen) is not penalised
         weights = np.linalg.solve(a.T @ a + penalty, a.T @ y)  # solve the ridge regression
-        self.model, self.point = (mean, scale, weights), None  # save the model, start smoothing fresh
+        self.model = (mean, scale, weights)  # save the model, start smoothing fresh
         return float(np.sqrt(((a @ weights - y) ** 2).sum(1).mean()))  # average distance between guess and dot
 
     def predict(self, feats):
@@ -88,8 +103,8 @@ def _self_test():
     """Checks the calibration on a made-up face."""
     rng = np.random.default_rng(1)  # random numbers that are the same every run
     # A made-up face whose eyes and head move with the gaze, plus noise.
-    mix = rng.normal(size=(2, 6))
-    face = lambda x, y: np.array([x, y]) @ mix + rng.normal(scale=0.03, size=6)
+    mix = rng.normal(size=(2, 9))
+    face = lambda x, y: np.array([x, y]) @ mix + rng.normal(scale=0.03, size=9)
     gaze = Gaze()
     gaze.start()
     dots = [(x, y) for y in (0.1, 0.5, 0.9) for x in (0.1, 0.5, 0.9)]  # the 9 calibration dots
@@ -114,7 +129,7 @@ def _self_test():
     for outer, inner, top, bottom, iris in EYES:
         points[[outer, inner, top, bottom, iris]] = [[0.40, 0.5], [0.46, 0.5], [0.43, 0.48], [0.43, 0.52], [0.43, 0.5]]
     f = features(points.tolist(), {})
-    assert np.allclose(f[:2], [0.5, 0.5]) and features(points.tolist(), {"eyeBlinkLeft": 0.9, "eyeBlinkRight": 0.9}) is None
+    assert len(f) == len(FLOOR) and np.allclose(f[1], 0) and features(points.tolist(), {"eyeBlinkLeft": 0.9, "eyeBlinkRight": 0.9}) is None
     print("gaze self-test passed")
 
 

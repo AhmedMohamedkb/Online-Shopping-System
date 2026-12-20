@@ -239,13 +239,45 @@ class Controller:
     WAITS, STILL = 2.0, 0.015  # not in use and this still for so many seconds: remembered as part of the room
     STANDS, BARELY = 6.0, 0.02  # moving less than this for so many seconds: it lies there, nobody holds it (a hand moves
                                 # 0.04 in 3 seconds even when it tries to be still)
+    CARRIED = 0.15  # without a hand in view it must travel this far (share of the picture)
+    HELD = 4      # pictures in which it must be in a hand, moving with it, before it takes over
+    ALONE = 1.0   # seconds that a hand is seen without it: it is not in the hand
 
     def __init__(self, thing):
         self.thing, self.on, self.count, self.seen, self.moves = thing, False, 0, -9.0, Moves(thing.fit)  # object; in use; pictures seen in a row; last seen; joystick
         self.track, self.standing = [], []  # recent places; places of things that only stand there
+        self.grip, self.alone = [], None  # recent (time, its place, its place from the palm) in a hand; since when a hand is seen without it
 
-    def update(self, frame, t):
-        """Returns (on, move or None)."""
+    @staticmethod
+    def in_hand(got, hand):
+        """Its place from the palm if it is in the hand (21 points), else None. A watch strap is at the wrist, not in the hand."""
+        p = np.array([q[:2] for q in hand], float) * (4 / 3, 1)  # the picture is 4 wide and 3 high
+        it, palm = np.array([got["x"] * 4 / 3, got["y"]]), p[[5, 9, 13, 17]].mean(0)
+        size = np.hypot(*(p[9] - p[0])) + 1e-6  # from the wrist to the middle knuckle
+        near = np.hypot(*(p[5:] - it).T).min()  # to the closest finger point
+        if min(near, np.hypot(*(it - palm))) > 0.9 * size or np.hypot(*(it - p[0])) < 0.35 * size:
+            return None
+        return it - palm
+
+    def held(self, got, hand, t):
+        """Is it in a hand and does it move with it? A green card on the wall behind the hand does not."""
+        place = self.in_hand(got, hand) if hand else None
+        if hand and place is None:  # a hand is in view and this is not in it
+            self.grip = []
+            return False
+        self.grip = [g for g in self.grip if t - g[0] < 1.5] + [(t, (got["x"] * 4 / 3, got["y"]), place)]
+        if len(self.grip) < self.HELD:
+            return False
+        its = np.ptp([g[1] for g in self.grip], axis=0).max()  # how far it went
+        seen = [g[2] for g in self.grip if g[2] is not None]
+        if len(seen) >= self.HELD:  # the hand was seen holding it: it has to move with the hand
+            return its >= self.MOVED and np.ptp(seen, axis=0).max() < 0.6 * its
+        # A fist round it often hides the hand from the hand finder. Then only a big movement counts: a thing on the wall
+        # or the table never travels this far.
+        return its >= self.CARRIED
+
+    def update(self, frame, t, hand="any"):
+        """hand: its 21 points in this picture, None without a hand ("any": do not check). Returns (on, move or None)."""
         got = self.thing.find(frame, t, self.standing)  # find the object
         if not got:  # not in view
             self.count = 0
@@ -259,13 +291,19 @@ class Controller:
         keep = self.STANDS if self.on else self.WAITS  # how much history to look at
         self.track = [p for p in self.track if t - p[0] <= keep + 0.5] + [(t, got["x"], got["y"])]
         travelled = np.ptp([p[1:] for p in self.track], axis=0).max()  # how far it moved in that time
-        if t - self.track[0][0] >= keep and travelled < (self.BARELY if self.on else self.STILL):  # hardly moved for a long time
+        check = not isinstance(hand, str)
+        held = not check or self.held(got, hand, t)
+        # A hand is in view and this is not in it: it is something else.
+        self.alone = (self.alone or t) if check and hand and self.in_hand(got, hand) is None else None
+        lone = self.on and self.alone and t - self.alone > self.ALONE
+        if lone or t - self.track[0][0] >= keep and travelled < (self.BARELY if self.on else self.STILL):  # or hardly moved for a long time
             self.standing = [*self.standing[-3:], (got["x"], got["y"])]  # it hangs or lies there: not the one in the hand
             self.on, self.count, self.track, self.thing.last = False, 0, [], None
+            self.grip, self.alone = [], None
             self.moves.lost()
             return False, None
         if not self.on:  # not in use yet
-            if self.count < self.APPEAR or travelled < self.MOVED:  # not seen long enough, or never moved
+            if self.count < self.APPEAR or travelled < self.MOVED or not held:  # not seen long enough, never moved, or not in a hand
                 return False, None
             self.on, self.track = True, []  # it takes over from the hand
             self.moves.lost()

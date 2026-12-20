@@ -2,7 +2,8 @@
 // price tag (name, price, specs) that always turns to face you. A standalone Unity app.
 //  - Product cards: an image target named after a product id (phone, laptop, ...) always shows that product,
 //    like a shelf tag in the store. Several cards can be in view at once.
-//  - Any other target (the platform card) is a browse card: left / right arrows change its product.
+//  - Section cards (section-audio, ...) show the products of one section of the store, and the platform card shows all
+//    of them: left / right arrows change the product on the card you looked at last.
 //  - Drag with the mouse: turn the product you looked at last. R: put them all back.
 // Without a Vuforia license key (vuforia_license.txt) it runs in Preview mode: the product on a virtual card.
 using System;                      // Exception
@@ -29,7 +30,9 @@ public class NovaARViewer : MonoBehaviour
         public MeshFilter model;              // the 3D model
         public TextMesh title, details;       // price tag texts
         public int index;                     // which product
-        public bool fixedProduct, turnedByHand, seen;  // product card (not browse); turned with the mouse; card in view
+        public string section;             // only this section's products (a section card), or null for all
+        public MeshRenderer look; public Transform shadow;  // draws the model; the soft shadow under it
+        public bool fixedProduct, turnedByHand, seen;  // a product card, turned by hand, in view now
         public float swayStart;               // when the sway animation started
     }
     readonly List<Rig> rigs = new List<Rig>();                                    // every product on every card
@@ -143,7 +146,8 @@ public class NovaARViewer : MonoBehaviour
     void AddTarget(ObserverBehaviour target, string name)
     {
         int product = NovaProducts.IndexOf(name);  // a product card if named after a product
-        var rig = BuildRig(product >= 0 ? product : browseIndex, product >= 0);
+        string section = SectionOfCard(name);
+        var rig = BuildRig(product >= 0 ? product : browseIndex, product >= 0, section);
         float w = 0.3f, h = 0.21f;  // card size if Vuforia does not say
         if (target is ImageTargetBehaviour image) { var size = image.GetSize(); w = size.x; h = size.y; }
         Place(rig, target.transform, Mathf.Min(w, h));  // stand the product on the card
@@ -230,9 +234,10 @@ public class NovaARViewer : MonoBehaviour
     // ---------- a product with its price tag ----------
 
     // Creates the objects for one product: anchor -> spin -> model, and the price tag.
-    Rig BuildRig(int index, bool fixedProduct)
+    Rig BuildRig(int index, bool fixedProduct, string section = null)
     {
-        var rig = new Rig { fixedProduct = fixedProduct };
+        var rig = new Rig { fixedProduct = fixedProduct, section = section };
+        if (section != null) index = Array.FindIndex(NovaProducts.All, p => p.Section == section);  // its first product
         rig.anchor = new GameObject("Product anchor").transform;
         rig.spin = new GameObject("Product").transform;
         rig.spin.SetParent(rig.anchor, false);
@@ -240,7 +245,9 @@ public class NovaARViewer : MonoBehaviour
         go.transform.SetParent(rig.spin, false);
         rig.model = go.AddComponent<MeshFilter>();  // holds the 3D shape
         var mat = productMaterial != null ? productMaterial : new Material(Shader.Find("NOVA/Product"));
-        go.AddComponent<MeshRenderer>().sharedMaterial = mat;  // draws it
+        rig.look = go.AddComponent<MeshRenderer>();
+        rig.look.sharedMaterial = mat;
+        BuildShadow(rig);
         BuildPriceTag(rig);
         rigs.Add(rig);
         SetProduct(rig, index);
@@ -288,11 +295,55 @@ public class NovaARViewer : MonoBehaviour
         int n = NovaProducts.All.Length;
         rig.index = ((i % n) + n) % n;  // keep it between 0 and n-1, also for negative i
         var p = NovaProducts.All[rig.index];
-        rig.model.sharedMesh = NovaProducts.MeshFor(p.Id);  // the 3D model
+        var model = NovaProducts.ModelFor(p, productMaterial != null ? productMaterial : rig.look.sharedMaterial);
+        rig.model.sharedMesh = model.Mesh;
+        rig.look.sharedMaterials = model.Materials;
         rig.title.text = p.Name;
+        rig.title.characterSize = 0.045f;
+        float wide = rig.title.GetComponent<MeshRenderer>().localBounds.size.x;
+        if (wide > 2.9f) rig.title.characterSize *= 2.9f / wide;  // a long name gets smaller, so it stays on the panel
         rig.details.text = "<color=#4bde9f>" + p.PriceText + "</color>\n" + string.Join("\n", p.Specs);  // green price, then specs
         FitOnCard(rig);
         ResetTurn(rig);
+    }
+
+    // The section a card is for: "section-audio" -> "Audio", or null for other cards (or a section without products).
+    static string SectionOfCard(string name) =>
+        name.StartsWith("section-") ? NovaProducts.All.Select(p => p.Section).FirstOrDefault(s => s.ToLowerInvariant() == name.Substring(8)) : null;
+
+    // Shows the next or previous product on a browse card, within its section.
+    void Browse(Rig rig, int step)
+    {
+        int n = NovaProducts.All.Length, i = rig.index;
+        do i = ((i + step) % n + n) % n; while (rig.section != null && NovaProducts.All[i].Section != rig.section && i != rig.index);
+        SetProduct(rig, i);
+        if (rig.section == null) browseIndex = i;
+    }
+
+    // A soft dark spot on the card, so the product seems to stand on it.
+    static Material shadowLook;
+    void BuildShadow(Rig rig)
+    {
+        if (shadowLook == null)
+        {
+            var spot = new Texture2D(64, 64, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+            for (int y = 0; y < 64; y++)
+                for (int x = 0; x < 64; x++)
+                {
+                    float r = new Vector2(x - 31.5f, y - 31.5f).magnitude / 31.5f;  // 0 in the middle, 1 at the edge
+                    spot.SetPixel(x, y, new Color(0, 0, 0, 0.55f * Mathf.SmoothStep(1, 0, r)));
+                }
+            spot.Apply();
+            shadowLook = new Material(Shader.Find("Sprites/Default")) { mainTexture = spot, renderQueue = 2900 };
+        }
+        var quad = GameObject.CreatePrimitive(PrimitiveType.Quad);
+        Destroy(quad.GetComponent<Collider>());
+        quad.name = "Shadow";
+        rig.shadow = quad.transform;
+        rig.shadow.SetParent(rig.anchor, false);
+        rig.shadow.localPosition = new Vector3(0, 0.01f, 0);  // just above the card
+        rig.shadow.localRotation = Quaternion.Euler(90, 0, 0);
+        quad.GetComponent<Renderer>().sharedMaterial = shadowLook;
     }
 
     // Stand the product on a card. cardSize: the card's short side in world units.
@@ -311,7 +362,8 @@ public class NovaARViewer : MonoBehaviour
     {
         var b = rig.model.sharedMesh != null ? rig.model.sharedMesh.bounds : new Bounds(Vector3.zero, Vector3.one * 2);
         rig.spin.localPosition = new Vector3(0, -b.min.y, 0);                    // bottom on the card
-        rig.tag.localPosition = new Vector3(0, b.size.y + 1.05f, 0);             // tag just above the top
+        rig.tag.localPosition = new Vector3(0, b.size.y + 1.05f, 0);            // the price tag floats above it
+        rig.shadow.localScale = new Vector3(b.size.x * 1.35f + 0.25f, b.size.z * 1.35f + 0.25f, 1);  // as wide as the product
     }
 
     // Back to the swaying start position.
@@ -353,8 +405,8 @@ public class NovaARViewer : MonoBehaviour
             int step = e.keyCode == KeyCode.RightArrow ? 1 : e.keyCode == KeyCode.LeftArrow ? -1 : 0;  // right = next, left = previous
             if (step != 0)
             {
-                browseIndex += step;
-                foreach (var rig in rigs) if (!rig.fixedProduct) SetProduct(rig, browseIndex);  // only browse cards change
+                var card = lastSeen != null && !lastSeen.fixedProduct ? lastSeen : rigs.FirstOrDefault(r => r.seen && !r.fixedProduct);
+                if (card != null) Browse(card, step);
             }
             else if (e.keyCode == KeyCode.R) foreach (var rig in rigs) ResetTurn(rig);  // R: reset all
         }
@@ -378,7 +430,7 @@ public class NovaARViewer : MonoBehaviour
         GUILayout.Label("NOVA AR", big);
         GUILayout.Label((mode == Mode.Preview ? "Preview mode. " : "") +
                         (inView.Count > 0 && mode == Mode.AR ? "On the cards: " + string.Join(", ", inView) : status), small);
-        GUILayout.Label("← →: product on the browse card · Drag: turn · R: reset", small);
+        GUILayout.Label("← →: next product on the card · Drag: turn · R: reset", small);
         GUILayout.EndArea();
     }
 

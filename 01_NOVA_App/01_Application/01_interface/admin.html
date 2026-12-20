@@ -1,0 +1,87 @@
+<!doctype html>
+<!-- The admin page: add, change and remove products. This page is for the owner, so it uses the mouse. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8"><title>NOVA admin</title>
+  <link rel="icon" href="assets/logo-mark.svg">
+  <style>
+    :root { --ink: #17142b; --soft: #6b6785; --line: #dedaf0; --main: #4c2ddd; --glow: #a190ff; }
+    * { box-sizing: border-box; } body { margin: 0; font: 15px/22px system-ui, sans-serif; color: var(--ink); background: #f6f5fb; }
+    header { display: flex; align-items: center; gap: 12px; padding: 16px 28px; background: #fff; border-bottom: 1px solid var(--line); } header img { width: 34px; } header a { margin-left: auto; color: var(--main); }
+    main { display: grid; grid-template-columns: 1fr 440px; gap: 24px; max-width: 1280px; margin: 24px auto; padding: 0 24px; align-items: start; }
+    .card { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 20px; }
+    table { width: 100%; border-collapse: collapse; } td, th { padding: 8px; text-align: left; border-bottom: 1px solid var(--line); } th { font-size: 13px; color: var(--soft); } td canvas, td img { width: 64px; height: 54px; object-fit: contain; display: block; }
+    tr.on { background: #f0edff; } .low { color: #b42318; font-weight: 600; }
+    label { display: block; margin-top: 12px; font-weight: 600; } label small { font-weight: 400; color: var(--soft); } input, select, textarea { width: 100%; margin-top: 4px; padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; font: inherit; background: #fff; } input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-visible { outline: 2px solid var(--main); outline-offset: 1px; }
+    .two { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; } button { padding: 9px 16px; border: 1px solid var(--line); border-radius: 10px; background: #fff; font: inherit; font-weight: 600; cursor: pointer; } button.main { background: var(--main); border-color: var(--main); color: #fff; }
+    .row { display: flex; gap: 10px; margin-top: 18px; flex-wrap: wrap; } h1, h2 { margin: 0; font-size: 20px; line-height: 28px; } #preview { height: 200px; margin-top: 12px; border-radius: 12px; background: #f0edff; display: grid; place-items: center; } #preview canvas, #preview img { width: 260px; height: 190px; object-fit: contain; }
+    #note { min-height: 22px; margin-top: 12px; font-weight: 600; } #note.bad { color: #b42318; } #note.good { color: #067647; }
+    @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <header><img src="assets/logo-mark.svg" alt=""><h1>NOVA admin</h1><a href="/">Open the store</a></header>
+  <main>
+    <section class="card"><div style="display:flex;align-items:center"><h2>Products</h2><button class="main" id="new" style="margin-left:auto">New product</button></div>
+      <table><thead><tr><th></th><th>Name</th><th>Kind</th><th>Price</th><th>Stock</th><th></th></tr></thead><tbody id="list"></tbody></table></section>
+    <form class="card" id="form"><h2 id="title">New product</h2><div id="preview"></div>
+      <div class="two"><label>Brand <input name="brand" maxlength="24"></label><label>Name <input name="name" maxlength="40" required></label>
+        <label>Kind of device <select name="kind" required></select></label><label>Price (EGP) <input name="price" type="number" min="1" max="10000000" required></label>
+        <label>Stock <input name="stock" type="number" min="0" max="100000" value="10" required></label></div>
+      <label>One line <input name="summary" maxlength="80"></label>
+      <label>Description <textarea name="overview" rows="3" maxlength="240"></textarea></label>
+      <label>Three details <small>one per line, like “Battery: 30 hours”</small><textarea name="specs" rows="3"></textarea></label>
+      <label>3D model <small>.glb, up to 25 MB, not compressed. Without it the store draws a simple model.</small><input name="glb" type="file" accept=".glb"></label>
+      <label>Photo <small>helps the camera tell products of one kind apart</small><input name="photo" type="file" accept="image/*"></label>
+      <div class="row"><button class="main">Save</button><button type="button" id="remove" hidden>Remove from the store</button></div><p id="note" role="status"></p></form>
+  </main>
+  <script src="data.js"></script><script src="nova3d.js"></script>
+  <script>
+    const form = document.getElementById('form'), note = document.getElementById('note');
+    let editing = null;  // the id of the product in the form, or null for a new one
+    const say = (text, bad) => { note.textContent = text; note.className = bad ? 'bad' : 'good'; };
+    const el = (tag, text, cls) => Object.assign(document.createElement(tag), { textContent: text ?? '', className: cls || '' });
+
+    function list() {  // the table of products
+      document.getElementById('list').replaceChildren(...PRODUCTS.map((p) => {
+        const tr = el('tr', '', p.id === editing ? 'on' : ''), pic = el('td'), act = el('td'), edit = el('button', 'Edit');
+        pic.innerHTML = view3d(p.id); edit.type = 'button'; edit.onclick = () => open(p.id); act.append(edit);
+        tr.append(pic, el('td', p.brand === 'NOVA' ? p.name : `${p.brand} ${p.name}`), el('td', (KINDS[p.kind] || {}).name), el('td', egp(p.price)), el('td', p.stock, p.stock < 4 ? 'low' : ''), act);
+        return tr;
+      }));
+    }
+    function open(id) {  // put a product in the form (null: a new one)
+      const p = product(id); editing = p ? id : null; form.reset();
+      document.getElementById('title').textContent = p ? p.name : 'New product'; document.getElementById('remove').hidden = !p;
+      if (p) { for (const k of ['name', 'kind', 'price', 'stock', 'summary', 'overview']) form.elements[k].value = p[k]; form.elements.brand.value = p.brand === 'NOVA' ? '' : p.brand; form.elements.specs.value = p.specs.map((s) => s.join(': ')).join('\n'); }
+      preview(); list(); note.textContent = '';
+    }
+    function preview() { document.getElementById('preview').innerHTML = view3d(editing || form.elements.kind.value); }
+    async function reload() { await loadCatalog(); list(); preview(); }
+
+    form.elements.kind.onchange = preview;
+    document.getElementById('new').onclick = () => open(null);
+    form.onsubmit = async (e) => {
+      e.preventDefault();
+      const f = form.elements, data = Object.fromEntries(['brand', 'name', 'kind', 'price', 'stock', 'summary', 'overview'].map((k) => [k, f[k].value]));
+      data.specs = f.specs.value.split('\n').map((l) => l.split(':')).filter((s) => s.length > 1).map(([a, ...b]) => [a, b.join(':')]);
+      if (editing) data.id = editing;
+      try {
+        if (!editing && PRODUCTS.some((p) => p.name.toLowerCase() === data.name.trim().toLowerCase() && p.brand.toLowerCase() === (data.brand.trim() || 'nova').toLowerCase())) throw Error('This product is already in the store. Choose Edit next to it.');
+        say('Saving…');
+        const { id } = await shop('POST', 'products', data);
+        editing = id;
+        if (f.glb.files[0]) await shop('PUT', `products/${id}/model.glb`, f.glb.files[0]);
+        if (f.photo.files[0]) await shop('PUT', `products/${id}/photo.jpg`, f.photo.files[0]);
+        const model = !!f.glb.files[0]; await reload(); open(id); say('Saved. It is in the store now.');
+        if (model) setTimeout(() => Nova3D.problem(id) && say(`Saved, but the 3D file cannot be shown: ${Nova3D.problem(id)}.`, true), 2500);
+      } catch (err) { say(err.message, true); }
+    };
+    document.getElementById('remove').onclick = async () => {
+      if (!confirm(`Remove ${product(editing).name} from the store? Its folder is kept in 04_data/removed_products.`)) return;
+      try { await shop('DELETE', `products/${editing}`); open(null); await reload(); say('Removed.'); } catch (err) { say(err.message, true); }
+    };
+    (async () => { await loadCatalog(); form.elements.kind.innerHTML = Object.values(KINDS).map((k) => `<option value="${k.id}">${k.name}</option>`).join(''); open(null); })();
+  </script>
+</body>
+</html>

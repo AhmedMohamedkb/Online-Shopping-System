@@ -15,16 +15,19 @@ import time  # clock and waiting
 
 from camera import open_camera  # must come before cv2: it sets an option cv2 reads when it loads
 import cv2  # OpenCV: pictures and drawing
+import mediapipe as mp  # MediaPipe
+from mediapipe.tasks import python as mp_python  # MediaPipe Tasks
+from mediapipe.tasks.python import vision  # the face finder for try-on
 
 from bus import BusClient  # connection to the hub
 from color_object import ColorObject, Controller  # the colored control object
 from face_watcher import FaceWatcher, PhoneCamera  # Face ID, expressions and gaze
 from gestures import INDEX_TIP, MIDDLE_MCP, PinchGuard, PoseTracker, SmoothCursor, StrokeDetector, raw_pose, to_screen, to_stroke  # gesture logic
 from object_finder import ObjectFinder  # YOLO product finding
-from tryon import Smoother, poses  # AR try-on
-from video_dataset import create_landmarker, detect_3d, load_templates  # MediaPipe hand finder and the recorded dataset
+from tryon import Smoother, head_pose, poses  # where the 3D products go on the hand and the head
+from video_dataset import create_landmarker, detect_hand, load_templates  # MediaPipe hand finder and the recorded dataset
 
-from paths import HAND_MODEL as MODEL  # the hand model file
+from paths import FACE_MODEL, HAND_MODEL as MODEL  # the MediaPipe model files
 PINCH_REWIND = 0.25  # seconds the cursor goes back when the hand starts to pinch
 NO_HAND_AFTER = 0.5  # seconds without a hand before the status becomes "no hand"
 TRYON_WIDTH = 560    # width of the try-on picture; the hub reads at most 64 KB per message
@@ -41,6 +44,7 @@ class GestureService:
         self.preview = preview  # show the debug window
         self.want_camera = True  # the page can switch the camera off
         self.tryon = None  # a Smoother while the "Try it on" screen is open
+        self.tryon_head, self.face_finder = False, None  # try-on on the head, and the face finder it needs
         self.bus = BusClient("gesture", on_message=self.on_message)  # connection to the hub
         self.finder = ObjectFinder(self.bus.send, product_camera)  # YOLO product finder
         self.faces = FaceWatcher(self.bus.send)  # face features
@@ -55,7 +59,9 @@ class GestureService:
         elif msg.get("type") == "command" and msg.get("cmd") == "scan_stop":  # and closed
             self.finder.stop()
         elif msg.get("type") == "command" and msg.get("cmd") in ("tryon_start", "tryon_stop"):  # "Try it on" opened or closed
-            self.tryon = Smoother() if msg["cmd"] == "tryon_start" else None
+            self.tryon = None  # first stop, so the old pose is not mixed with the new one
+            self.tryon_head = msg.get("on") == "head"  # headphones go on the head, the others on the hand
+            self.tryon = Smoother() if msg["cmd"] == "tryon_start" else None  # its smoother while "Try it on" is open
 
     def run(self):
         """The main loop: read a picture, process it, repeat."""
@@ -131,7 +137,7 @@ class GestureService:
         now = time.monotonic()  # current time in seconds
         ts = max(int(now * 1000), self.last_ts + 1)  # MediaPipe needs timestamps that always grow
         self.last_ts = ts
-        lm, world = detect_3d(landmarker, frame, ts)  # hand points on the picture and in real space
+        lm, world, self.side = detect_hand(landmarker, frame, ts)  # hand points on the picture and in real space
         if self.control and self.follow_control(frame, now, lm, world):  # the control object is in use
             if lm:
                 self.last_seen = now
@@ -188,7 +194,7 @@ class GestureService:
 
     def follow_control(self, frame, now, lm, world):
         """Sends the control object's moves. Returns whether the hand's own gestures must be ignored."""
-        on, move = self.control.update(frame, now)  # is it in view, and did it move?
+        on, move = self.control.update(frame, now, lm)  # is it in the hand, and did it move?
         if on != self.control_on:  # it appeared or went away
             self.control_on = on
             self.hand_waits = not on  # it was put away: a hand still closed round it is not a fist
@@ -203,11 +209,26 @@ class GestureService:
             self.hand_waits = False
         return on or self.hand_waits
 
+    def find_face(self, frame):
+        """The 478 face points [(x, y, z), ...] of the nearest face, or None. Only used while headphones are tried on."""
+        if self.face_finder is None:
+            self.face_finder = vision.FaceLandmarker.create_from_options(vision.FaceLandmarkerOptions(
+                base_options=mp_python.BaseOptions(model_asset_path=str(FACE_MODEL)), running_mode=vision.RunningMode.VIDEO, num_faces=1))
+        found = self.face_finder.detect_for_video(
+            mp.Image(image_format=mp.ImageFormat.SRGB, data=cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)), self.last_ts)
+        return [(p.x, p.y, p.z) for p in found.face_landmarks[0]] if found.face_landmarks else None
+
     def send_tryon(self, frame, lm, world):
         """Sends the camera picture and where the watch and the phone go on the hand (AR try-on)."""
-        smoother = self.tryon
+        smoother, head = self.tryon, self.tryon_head  # keep them: another thread can change them
+        if smoother is None:  # it was just closed
+            return
         h, w = frame.shape[:2]  # picture height and width
-        pose = smoother.update(poses(lm, world, w, h) if lm and world else None)  # smoothed model positions
+        if head:
+            face = self.find_face(frame)
+            pose = smoother.update(head_pose(face, w, h) if face else None)
+        else:
+            pose = smoother.update(poses(lm, world, w, h, self.side) if lm and world else None)  # smooth the pose
         small = cv2.resize(frame, (TRYON_WIDTH, round(h * TRYON_WIDTH / w)))  # smaller picture
         jpg = None
         for quality in (70, 50, 35):  # a busy picture compresses less: lower the quality until it fits

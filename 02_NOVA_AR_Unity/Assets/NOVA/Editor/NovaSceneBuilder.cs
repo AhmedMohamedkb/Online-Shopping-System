@@ -46,6 +46,18 @@ public static class NovaSceneBuilder
         Debug.Log("NOVA AR: copied the Vuforia license key from vuforia_license.txt.");
     }
 
+    // In the project the viewer reads the web store's catalog folder. A built app needs its own copy.
+    [MenuItem("NOVA/Copy the products for a build")]
+    public static void CopyProducts()
+    {
+        string from = NovaCatalog.Folder(), to = Path.Combine(Application.streamingAssetsPath, "Products");
+        if (Path.GetFullPath(from) == Path.GetFullPath(to)) { Debug.LogWarning("NOVA AR: the store's catalog folder was not found."); return; }
+        FileUtil.DeleteFileOrDirectory(to);  // an older copy
+        FileUtil.CopyFileOrDirectory(from, to);
+        AssetDatabase.Refresh();
+        Debug.Log("NOVA AR: copied the products to " + to);
+    }
+
     [MenuItem("NOVA/Rebuild AR scene")]
     public static void Build()
     {

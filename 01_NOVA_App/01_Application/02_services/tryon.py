@@ -1,4 +1,5 @@
-"""AR virtual try-on: where the 3D watch and phone go on the user's hand, and how they are turned.
+"""AR virtual try-on: where the 3D watch and phone go on the user's hand, where headphones go on the head, and how they
+are turned.
 
 The gesture service finds the hand's 21 points twice: on the picture (x, y from 0 to 1) and in real space
 (world points, in metres, from MediaPipe Hand Landmarker). From the real-space points the hand gets three axes:
@@ -7,9 +8,11 @@ The gesture service finds the hand's 21 points twice: on the picture (x, y from 
   across   index knuckle -> little-finger knuckle
   out      at right angles to both: out of the back of the hand or the palm
 
-The watch sits on the wrist with its strap round the forearm (model x = along) and the phone lies in the palm with its
-long side along the fingers (model y = along). Each model's face is turned to the side of the hand that faces the
-camera, so it is always visible. The page draws the model (nova3d.js) over the live camera picture; nothing is saved.
+The watch sits on the wrist with its strap round the forearm (model x = along) and its face on the back of the hand, as
+a real one: with the palm to the camera only the strap is seen. The phone lies in the palm with its long side along the
+fingers (model y = along), and its screen is turned to the camera. The page draws the model (nova3d.js) over the live camera picture; nothing is saved.
+
+Headphones use 4 of the 478 face points: both sides of the face next to the ears, the top of the forehead and the chin.
 
 Self-test: python tryon.py
 """
@@ -17,9 +20,10 @@ import numpy as np  # math on arrays
 
 WRIST, INDEX_MCP, MIDDLE_MCP, PINKY_MCP = 0, 5, 9, 17  # numbers of the hand points we use
 PALM = (0, 5, 9, 13, 17)  # points around the palm; their average is the palm's centre
-SIZE = {"watch": 1.5, "phone": 2.7}  # size of each model, in hand lengths (wrist to middle knuckle on the picture)
-WATCH_BACK = 0.2                     # the watch sits this many hand lengths from the wrist point, up the forearm
-SMOOTH = 0.5                         # weight of the newest picture: lower is steadier but lags
+SIZE = {"watch": 1.0, "phone": 1.0}  # side of the model's square, in hand lengths (wrist to middle knuckle)
+# "phone" is anything held in the palm: its size here is one hand length, and the page makes it as big as it really is.
+WATCH_BACK = 0.28  # the watch sits this much of a hand length behind the wrist, on the forearm
+CALM, QUICK = 0.18, 0.75  # share of the new pose in each picture: little while still (no shaking), much while moving (no lag)
 
 
 def _unit(v):
@@ -46,17 +50,38 @@ def rotation(x, y, flip):
     return np.column_stack([x, y, z]).flatten()  # the 3x3 rotation as 9 numbers
 
 
-def poses(points, world, width, height):
-    """Where the watch and the phone go: {key: {"x", "y", "size", "R"}}, x/y the centre on the picture (0..1), size
+def poses(points, world, width, height, side="Right"):
+    """side: the hand as MediaPipe names it, which tells the back of the hand from the palm.
+    Where the watch and the phone go: {key: {"x", "y", "size", "R"}}, x/y the centre on the picture (0..1), size
     the side of the model's square as a share of the picture's width."""
     p = np.asarray(points, dtype=float) * [width, height]  # points in pixels, so lengths are right on a wide picture
     length = np.linalg.norm(p[MIDDLE_MCP] - p[WRIST])  # the hand length on the picture
     along, across = hand_axes(world)  # the hand's directions in 3D
     wrist = p[WRIST] + (p[WRIST] - p[MIDDLE_MCP]) * WATCH_BACK  # a little up the forearm from the wrist point
     palm = p[list(PALM)].mean(0)  # centre of the palm
-    at = {"watch": (wrist, rotation(along, across, "y")), "phone": (palm, rotation(across, along, "x"))}  # position and rotation of each model
+    out = np.cross(along, across) * (-1 if side == "Right" else 1)  # out of the back of the hand (the picture is mirrored)
+    worn = np.column_stack([along, np.cross(out, along), out]).flatten()  # the watch's face stays on the back of the wrist
+    at = {"watch": (wrist, worn), "phone": (palm, rotation(across, along, "x"))}  # position and rotation of each model
     return {key: {"x": c[0] / width, "y": c[1] / height, "size": SIZE[key] * length / width, "R": r}  # back to 0..1 values
             for key, (c, r) in at.items()}
+
+
+LEFT_SIDE, RIGHT_SIDE, FOREHEAD, CHIN = 234, 454, 10, 152  # face points (left and right in the picture)
+HEAD_SIZE, HEAD_UP = 2.46, 0.27  # side of the model's square, and how far its middle is above the ears, in face widths
+HEAD_BACK = 0.2  # the ears are this far behind the side points of the face, in face widths
+
+
+def head_pose(points, width, height):
+    """Where headphones go: {"headphones": {"x", "y", "size", "R"}}. points: the 478 face points (x, y, z from 0 to 1)."""
+    p = np.array([points[i] for i in (LEFT_SIDE, RIGHT_SIDE, FOREHEAD, CHIN)], dtype=float) * [width, -height, -width]  # y up, z toward the viewer
+    left, right, top, chin = p
+    face = np.linalg.norm(right - left)  # the width of the face, also when it is turned
+    x = _unit(right - left)
+    up = top - chin
+    y = _unit(up - x * (up @ x))
+    z = np.cross(x, y)
+    at = (left + right) / 2 + y * HEAD_UP * face - z * HEAD_BACK * face
+    return {"headphones": {"x": at[0] / width, "y": -at[1] / height, "size": HEAD_SIZE * face / width, "R": np.column_stack([x, y, z]).flatten()}}
 
 
 class Smoother:
@@ -73,9 +98,14 @@ class Smoother:
         else:
             for key, now in new.items():  # for the watch and the phone
                 old = self.last[key]
-                for k in ("x", "y", "size"):  # blend position and size
-                    now[k] = SMOOTH * now[k] + (1 - SMOOTH) * old[k]
-                m = (SMOOTH * now["R"] + (1 - SMOOTH) * old["R"]).reshape(3, 3)  # blend the rotations
+                moved = np.hypot(now["x"] - old["x"], now["y"] - old["y"]) / max(old["size"], 1e-6)  # compared with its own size
+                turned = np.linalg.norm(now["R"] - old["R"]) / 2
+                new_share = CALM + (QUICK - CALM) * min(1.0, 6 * moved)
+                new_turn = CALM + (QUICK - CALM) * min(1.0, 2 * turned)
+                for k in ("x", "y"):  # blend the position; the size changes slowly
+                    now[k] = new_share * now[k] + (1 - new_share) * old[k]
+                now["size"] = 0.2 * now["size"] + 0.8 * old["size"]
+                m = (new_turn * now["R"] + (1 - new_turn) * old["R"]).reshape(3, 3)  # blend the rotations
                 u, _, vt = np.linalg.svd(m)  # the blend is not exactly a rotation; SVD finds the nearest one
                 now["R"] = (u @ vt).flatten()
             self.last = new
@@ -87,7 +117,7 @@ class Smoother:
 
 def _self_test():
     """Checks the poses on a made-up hand."""
-    # A flat right hand, fingers up, palm to the camera (MediaPipe axes: y down, z away from the camera).
+    # A flat hand, fingers up, its back to the camera (MediaPipe axes: y down, z away from the camera).
     world = np.zeros((21, 3))
     world[[WRIST, INDEX_MCP, MIDDLE_MCP, 13, PINKY_MCP]] = [[0, 0.08, 0], [-0.025, 0, 0], [0, 0, 0], [0.02, 0.002, 0], [0.04, 0.006, 0]]
     points = 0.5 + world[:, :2] * [2.5, 2.5 * 4 / 3]  # the same hand on the picture
@@ -102,15 +132,21 @@ def _self_test():
     # The same hand turned to point right: the phone lies on its side.
     turn = np.array([[0, -1, 0], [1, 0, 0], [0, 0, 1]])
     assert np.allclose(np.array(poses(points, world @ turn.T, 640, 480)["phone"]["R"]).reshape(3, 3)[:, 1], [1, 0, 0], atol=0.1)
-    # The back of the hand to the camera: the faces still turn to the viewer.
+    # The other side of the hand: the phone still turns to the viewer, the watch's face goes behind the wrist.
     back = poses(points, world * [-1, 1, 1], 640, 480)
-    assert all(np.array(back[k]["R"]).reshape(3, 3)[2, 2] > 0.99 for k in back)
+    assert back["phone"]["R"][8] > 0.99 and back["watch"]["R"][8] < -0.99
+    assert poses(points, world, 640, 480, "Left")["watch"]["R"][8] < -0.99  # the same picture of a left hand is its other side
     s = Smoother()
     first = s.update(poses(points, world, 640, 480))
     moved = poses(points + [0.1, 0], world, 640, 480)  # the hand moved right
     second = s.update(moved)
     assert first["phone"]["x"] < second["phone"]["x"] < moved["phone"]["x"]  # the smoothed phone is halfway there
     assert s.update(None) is None and s.update(poses(points, world, 640, 480))["phone"]["x"] == first["phone"]["x"]  # after losing the hand it starts fresh
+    face = {LEFT_SIDE: (0.4, 0.5, 0), RIGHT_SIDE: (0.6, 0.5, 0), FOREHEAD: (0.5, 0.35, 0), CHIN: (0.5, 0.7, 0)}  # straight ahead
+    got = head_pose(face, 640, 480)["headphones"]
+    assert np.allclose(got["R"], np.eye(3).flatten(), atol=1e-6) and np.isclose(got["x"], 0.5) and got["y"] < 0.5
+    turned = np.array(head_pose({**face, RIGHT_SIDE: (0.55, 0.5, 0.15)}, 640, 480)["headphones"]["R"]).reshape(3, 3)
+    assert turned[2, 0] < -0.5 and np.isclose(np.linalg.det(turned), 1)  # its right side went away from the camera
     print("try-on self-test passed")
 
 

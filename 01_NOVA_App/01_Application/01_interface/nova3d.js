@@ -1,4 +1,5 @@
-// 3D products: a small WebGL renderer with the models built in code, so it needs no library, files or internet.
+// 3D products: a small WebGL renderer. A product with a model.glb file (catalog/<id>/) shows that model; the others get
+// a simple model of their kind, built here in code. No library and no internet are needed.
 // view3d(key) makes a <canvas>; one shared WebGL canvas draws every model and is copied into each of them.
 const Nova3D = (() => {
   // ---------- mesh building ----------
@@ -67,7 +68,7 @@ const Nova3D = (() => {
       let r = 0;
       for (let i = 0; i < v.length; i += 10) r = Math.max(r, Math.hypot(v[i] - c[0], v[i + 1] - c[1], v[i + 2] - c[2]));  // farthest corner
       for (let i = 0; i < v.length; i += 10) for (let k = 0; k < 3; k++) v[i + k] = (v[i + k] - c[k]) / r;  // move and scale every corner
-      return new Float32Array(v);  // ready for the graphics card
+      return Object.assign(new Float32Array(v), { middle: c, reach: r });  // ready for the graphics card; how it was moved and scaled
     }
   }
 
@@ -216,7 +217,48 @@ const Nova3D = (() => {
     return m.done();
   }
 
-  const BUILD = { phone, laptop, mouse, watch, tv, charger, cable, tablet, headphones: () => headphones({ body: '#2d2a45', accent: '#a190ff', cup: 0.42 }) };
+  function speaker() {
+    const m = new Mesh(), B = hex('#2f7f8f'), D = hex('#1b1c28'), A = hex('#a190ff'), L = 0.95, R = 0.42;
+    m.latheX([-L, 0, 0], 1, [[0, R * 0.9], [0.06, R], [2 * L - 0.06, R], [2 * L, R * 0.9]], B);
+    for (let i = 1; i < 16; i++) m.latheX([-L + i * 0.119, 0, 0], 1, [[0, R + 0.001], [0.012, R + 0.012], [0.024, R + 0.001]], hex('#27697a'));   // fabric ribs
+    for (const s of [-1, 1]) {
+      m.latheX([s * L, 0, 0], s, [[0, R * 0.92], [0.05, R * 0.86], [0.02, R * 0.72], [0.0, R * 0.3], [0.04, R * 0.2], [0.05, 0]], D);
+      m.latheX([s * L, 0, 0], s, [[0.052, R * 0.2], [0.056, R * 0.14], [0.056, 0]], A, 0.4);
+    }
+    for (let i = 0; i < 3; i++) m.blob([-0.24 + i * 0.24, R + 0.005, 0.06], [0.07, 0.025, 0.06], 0.6, D, 0, 10);
+    for (const s of [-1, 1]) m.blob([s * 0.55, -R - 0.02, 0], [0.14, 0.05, 0.2], 0.5, D, 0, 10);
+    return m.done();
+  }
+
+  function powerbank() {
+    const m = new Mesh(), B = hex('#4d5bd6'), K = hex('#12121a'), G = hex('#b9bccb');
+    m.blob([0, 0, 0], [0.48, 0.92, 0.17], 0.24, B, 0, 26);
+    m.blob([0, 0, 0.165], [0.4, 0.82, 0.012], 0.2, hex('#5f6df0'));
+    for (let i = 0; i < 4; i++) m.blob([-0.18 + i * 0.12, -0.6, 0.18], [0.03, 0.03, 0.008], 1, hex(i < 3 ? '#4bde9f' : '#2b336e'), i < 3 ? 1 : 0.2, 10);
+    m.blob([0, 0.93, 0], [0.13, 0.015, 0.045], 0.6, K);
+    m.blob([0.26, 0.93, 0], [0.09, 0.013, 0.04], 0.4, G);
+    m.surf(4, 4, (u, v) => [-0.02 - 0.1 * u + 0.12 * v, 0.28 - 0.3 * u, 0.18], hex('#ffd24a'), 0.8);       // lightning sign
+    m.surf(4, 4, (u, v) => [0.06 - 0.1 * u + 0.12 * v * (1 - u), 0.02 - 0.3 * u, 0.18], hex('#ffd24a'), 0.8);
+    return m.done();
+  }
+
+  function gamepad() {
+    const m = new Mesh(), B = hex('#eceef6'), D = hex('#23232e'), K = hex('#12121a');
+    m.blob([0, 0.08, 0], [0.78, 0.4, 0.17], 0.62, B, 0, 26);
+    for (const s of [-1, 1]) {
+      m.tube(22, (t) => [s * (0.6 + 0.22 * sin(t * PI / 2)), 0.08 - 0.78 * t, -0.03 * t], 0.24, B, { r2: 0.17, ref: [1, 0, 0], m: 18 });   // grips
+      m.blob([s * 0.82, -0.7, -0.03], [0.17, 0.19, 0.24], 1, B, 0, 14);
+      m.blob([s * 0.5, 0.46, -0.04], [0.2, 0.06, 0.1], 0.6, D, 0, 12);                                                                       // shoulder buttons
+      pin(m, [s * 0.27, -0.12, 0.13], 0.17, 0.05, hex('#c9ccda'));
+      pin(m, [s * 0.27, -0.12, 0.16], 0.075, 0.09, K); m.blob([s * 0.27, -0.12, 0.27], [0.12, 0.12, 0.035], 0.8, K, 0, 14);                  // sticks
+    }
+    m.box([-0.52, 0.16, 0.18], [0.14, 0.045, 0.025], D); m.box([-0.52, 0.16, 0.18], [0.045, 0.14, 0.025], D);
+    [[0, 0.12, '#4bde9f'], [0.12, 0, '#ff6f7d'], [-0.12, 0, '#5ec8ff'], [0, -0.12, '#ffb238']].forEach(([x, y, c]) => m.blob([0.52 + x, 0.16 + y, 0.185], [0.052, 0.052, 0.03], 1, hex(c), 0.4, 12));
+    m.blob([0, 0.2, 0.165], [0.16, 0.09, 0.015], 0.4, D); m.blob([0, 0.02, 0.17], [0.045, 0.045, 0.015], 1, hex('#a190ff'), 0.8, 10);
+    return m.done();
+  }
+
+  const BUILD = { phone, laptop, mouse, watch, tv, charger, cable, tablet, speaker, powerbank, gamepad, headphones: () => headphones({ body: '#2d2a45', accent: '#a190ff', cup: 0.42 }) };
   const FLAT = new Set(['mouse']);  // seen from above at the start
 
   // ---------- drawing ----------
@@ -233,44 +275,217 @@ const Nova3D = (() => {
     const prog = gl.createProgram();
     // Vertex shader: turns each corner with the rotation uR, then a simple perspective.
     gl.attachShader(prog, compile(gl.VERTEX_SHADER, `
-      attribute vec3 aP, aN; attribute vec4 aC; uniform mat3 uR; uniform float uA, uZ; varying vec3 vN, vP; varying vec4 vC;
-      void main() { vec3 q = uR * aP * uZ; vP = q; vN = uR * aN; vC = aC; float z = q.z - 3.6;
+      attribute vec3 aP, aN; attribute vec4 aC; attribute vec2 aU; uniform mat3 uR; uniform float uA, uZ; varying vec3 vN, vP; varying vec4 vC; varying vec2 vU;
+      void main() { vec3 q = uR * aP * uZ; vP = q; vN = uR * aN; vC = aC; vU = aU; float z = q.z - 3.6;
         float f = uA > 1. ? 2.75 / uA : 2.75; gl_Position = vec4(q.x * f, q.y * f * uA, -1.01 * z - .2, -z); }`));
     // Fragment shader: light from the top left, a fill light, a shine, and a colored rim; glow parts are lit by themselves.
     gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, `
-      precision mediump float; varying vec3 vN, vP; varying vec4 vC; uniform vec3 uGlow;
+      precision mediump float; varying vec3 vN, vP; varying vec4 vC; varying vec2 vU; uniform vec3 uGlow; uniform sampler2D uM; uniform float uT;
       void main() { vec3 n = normalize(vN), e = normalize(vec3(0., 0., 3.6) - vP); if (dot(n, e) < 0.) n = -n;
         vec3 l = normalize(vec3(-.5, .9, .8)), h = normalize(l + e);
         float d = max(dot(n, l), 0.), s = pow(max(dot(n, h), 0.), 42.), rim = pow(1. - max(dot(n, e), 0.), 3.);
         float fill = max(dot(n, normalize(vec3(.9, -.1, .4))), 0.);
-        vec3 c = vC.rgb * (.42 + .26 * n.y * .5 + .75 * d + .22 * fill) + vec3(.34) * s + uGlow * rim * .55;
-        gl_FragColor = vec4(mix(c, vC.rgb * 1.08, vC.a), 1.); }`));
+        vec3 k = uT > .5 ? vC.rgb * texture2D(uM, vU).rgb : vC.rgb;
+        vec3 c = k * (.42 + .26 * n.y * .5 + .75 * d + .22 * fill) + vec3(.34) * s + uGlow * rim * .55;
+        gl_FragColor = vec4(mix(c, k * 1.08, vC.a), 1.); }`));
     gl.linkProgram(prog);
     if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(prog));
     gl.useProgram(prog);
     gl.enable(gl.DEPTH_TEST); gl.enable(gl.SCISSOR_TEST); gl.clearColor(0, 0, 0, 0);  // hide back parts; clear to see-through
     loc = { p: gl.getAttribLocation(prog, 'aP'), n: gl.getAttribLocation(prog, 'aN'), c: gl.getAttribLocation(prog, 'aC'),  // where each shader input lives
-      R: gl.getUniformLocation(prog, 'uR'), A: gl.getUniformLocation(prog, 'uA'), Z: gl.getUniformLocation(prog, 'uZ'), G: gl.getUniformLocation(prog, 'uGlow') };
+      R: gl.getUniformLocation(prog, 'uR'), A: gl.getUniformLocation(prog, 'uA'), Z: gl.getUniformLocation(prog, 'uZ'), G: gl.getUniformLocation(prog, 'uGlow'),
+      u: gl.getAttribLocation(prog, 'aU'), T: gl.getUniformLocation(prog, 'uT') };
     [loc.p, loc.n, loc.c].forEach((a) => gl.enableVertexAttribArray(a));
     return true;
   }
 
-  function buffer(key) {  // the model's data on the graphics card (built the first time)
-    if (!buffers[key]) {
-      const data = BUILD[key]();
-      buffers[key] = { b: gl.createBuffer(), n: data.length / 10 };  // n = number of corners
-      gl.bindBuffer(gl.ARRAY_BUFFER, buffers[key].b);
+  // What a key is drawn with: a product's own file, or the built-in model of its kind ("watch" is also a key).
+  const kindOf = (key) => (product(key) || {}).kind || key;
+  function parts(key) {
+    const p = product(key);
+    if (p && p.glb) {
+      const own = files[key] ||= { at: 0 };
+      if (own.at !== p.glb) {  // not loaded yet, or a new file
+        own.at = p.glb;
+        loadGlb(`catalog/${key}/model.glb?${p.glb}`, p).then((list) => { own.parts = list; }, (err) => { own.parts = null; own.error = err.message; console.warn(`${key}/model.glb: ${err.message}`); });
+      }
+      if (own.parts) return own.parts;  // until then (or if it cannot be read): the built-in model
+    }
+    return builtin(kindOf(key));
+  }
+  const files = {};  // product id -> { at: the file's time, parts, error }
+
+  function builtin(kind) {  // the mesh built in code, on the graphics card
+    if (!buffers[kind]) {
+      if (!BUILD[kind]) return null;
+      const data = BUILD[kind]();
+      buffers[kind] = [{ b: gl.createBuffer(), n: data.length / 10 }];
+      gl.bindBuffer(gl.ARRAY_BUFFER, buffers[kind][0].b);
       gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
     }
-    return buffers[key];
+    return buffers[kind];
   }
 
-  // 3x3 rotations, row by row
+  // ---------- GLB files (glTF 2.0) ----------
+  // Reads the meshes, colors and color pictures of a .glb and returns parts to draw: [{ b, n, tex }], 12 numbers per
+  // corner: position, normal, color, glow, picture position. The model is moved to the middle and scaled to fit.
+  const READ = { 5120: [Int8Array, 127], 5121: [Uint8Array, 255], 5122: [Int16Array, 32767], 5123: [Uint16Array, 65535], 5125: [Uint32Array, 1], 5126: [Float32Array, 1] };
+  const WIDE = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4, MAT4: 16 };
+  const KNOWN = /^(KHR_materials_|KHR_mesh_quantization$|KHR_texture_transform$)/;  // extensions that change little here
+
+  async function readGlb(buf) {
+    const d = new DataView(buf);
+    if (d.getUint32(0, true) !== 0x46546c67) throw Error('this is not a .glb file');
+    let at = 12, json, bin;
+    while (at < d.getUint32(8, true)) {  // the two chunks: text and numbers
+      const n = d.getUint32(at, true), type = d.getUint32(at + 4, true);
+      if (type === 0x4e4f534a) json = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, at + 8, n)));
+      else if (type === 0x004e4942) bin = buf.slice(at + 8, at + 8 + n);
+      at += 8 + n;
+    }
+    const odd = (json.extensionsRequired || []).filter((e) => !KNOWN.test(e));
+    if (odd.length) throw Error(`it uses ${odd.join(', ')}. Export it again without compression`);
+    const values = (i) => {  // one list of numbers of the file
+      const a = json.accessors[i], v = json.bufferViews[a.bufferView], [Kind, top] = READ[a.componentType], w = WIDE[a.type], size = Kind.BYTES_PER_ELEMENT;
+      if (!v || a.sparse) throw Error('it has a kind of list this viewer cannot read');
+      const step = v.byteStride || w * size, from = (v.byteOffset || 0) + (a.byteOffset || 0), out = new Float32Array(a.count * w);
+      for (let k = 0; k < a.count; k++) {
+        const row = (from + k * step) % size ? new Kind(bin.slice(from + k * step, from + k * step + w * size)) : new Kind(bin, from + k * step, w);
+        for (let j = 0; j < w; j++) out[k * w + j] = a.normalized ? Math.max(row[j] / top, -1) : row[j];
+      }
+      return out;
+    };
+    const times = (a, b) => { const o = []; for (let c = 0; c < 4; c++) for (let q = 0; q < 4; q++) o.push(a[q] * b[c * 4] + a[4 + q] * b[c * 4 + 1] + a[8 + q] * b[c * 4 + 2] + a[12 + q] * b[c * 4 + 3]); return o; };  // 4x4, column by column
+    const place = (n) => {  // where a node puts its children
+      if (n.matrix) return n.matrix;
+      const [i, j, k, w] = n.rotation || [0, 0, 0, 1], [sx, sy, sz] = n.scale || [1, 1, 1], [tx, ty, tz] = n.translation || [0, 0, 0];
+      return [(1 - 2 * (j * j + k * k)) * sx, 2 * (i * j + k * w) * sx, 2 * (i * k - j * w) * sx, 0, 2 * (i * j - k * w) * sy, (1 - 2 * (i * i + k * k)) * sy, 2 * (j * k + i * w) * sy, 0,
+        2 * (i * k + j * w) * sz, 2 * (j * k - i * w) * sz, (1 - 2 * (i * i + j * j)) * sz, 0, tx, ty, tz, 1];
+    };
+    const groups = new Map();  // material number -> lists of corner numbers
+    // A screen is often saved as light, not as color: then its light is what is shown, and it glows.
+    const lit = (mat) => {
+      const look = mat.pbrMetallicRoughness || {}, dark = (look.baseColorFactor || [1, 1, 1]).slice(0, 3).every((v) => v < 0.1);
+      return !!mat.emissiveTexture && (mat.emissiveFactor || [0, 0, 0]).some((v) => v > 0.1) && (dark || !look.baseColorTexture || look.baseColorTexture.index === mat.emissiveTexture.index);
+    };
+    const visit = (i, m0) => {
+      const node = json.nodes[i], m = times(m0, place(node));
+      for (const p of node.mesh === undefined ? [] : json.meshes[node.mesh].primitives) {
+        if ((p.mode ?? 4) !== 4 || p.attributes.POSITION === undefined) continue;  // triangles only
+        const mat = (json.materials || [])[p.material] || {}, look = mat.pbrMetallicRoughness || ((mat.extensions || {}).KHR_materials_pbrSpecularGlossiness || {}), tint = look.baseColorFactor || look.diffuseFactor || [1, 1, 1, 1];
+        if (mat.alphaMode === 'BLEND' && tint[3] < 0.3) continue;  // clear glass
+        const pos = values(p.attributes.POSITION), nor = p.attributes.NORMAL === undefined ? null : values(p.attributes.NORMAL);
+        const uv = p.attributes.TEXCOORD_0 === undefined ? null : values(p.attributes.TEXCOORD_0), idx = p.indices === undefined ? null : values(p.indices);
+        const glow = lit(mat) ? 1 : 0, c = glow ? [1, 1, 1] : tint.slice(0, 3).map((v) => v ** (1 / 2.2));  // file colors are linear
+        const P = (k) => [0, 1, 2].map((q) => m[q] * pos[k * 3] + m[4 + q] * pos[k * 3 + 1] + m[8 + q] * pos[k * 3 + 2] + m[12 + q]);
+        const N = (k) => norm([0, 1, 2].map((q) => m[q] * nor[k * 3] + m[4 + q] * nor[k * 3 + 1] + m[8 + q] * nor[k * 3 + 2]));
+        const count = idx ? idx.length : pos.length / 3, out = new Float32Array(count * 12);
+        groups.set(p.material, [...(groups.get(p.material) || []), out]);
+        for (let k = 0; k + 2 < count; k += 3) {
+          const tri = [k, k + 1, k + 2].map((q) => (idx ? idx[q] : q)), at3 = tri.map(P), flat = nor ? null : norm(cross(sub(at3[1], at3[0]), sub(at3[2], at3[0])));
+          tri.forEach((q, s) => { const o = (k + s) * 12; out.set(at3[s], o); out.set(flat || N(q), o + 3); out.set(c, o + 6); out[o + 9] = glow; if (uv) { out[o + 10] = uv[q * 2]; out[o + 11] = uv[q * 2 + 1]; } });
+        }
+      }
+      (node.children || []).forEach((k) => visit(k, m));
+    };
+    const scene = (json.scenes || [])[json.scene || 0], one = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
+    (scene ? scene.nodes : json.nodes.map((_, i) => i)).forEach((i) => visit(i, one));
+    const picture = async (i) => {  // a material's color picture, as a canvas with sides 2^n (what WebGL wants)
+      const mat = (json.materials || [])[i] || {}, look = mat.pbrMetallicRoughness || {}, spec = (mat.extensions || {}).KHR_materials_pbrSpecularGlossiness || {}, ref = lit(mat) ? mat.emissiveTexture : look.baseColorTexture || spec.diffuseTexture;
+      if (!ref) return null;
+      const img = json.images[json.textures[ref.index].source], v = img && json.bufferViews[img.bufferView];
+      if (!v) return null;
+      const bmp = await createImageBitmap(new Blob([new Uint8Array(bin, v.byteOffset || 0, v.byteLength)], { type: img.mimeType }));
+      const side = (n) => Math.min(1024, 2 ** Math.round(Math.log2(n))), cv = Object.assign(document.createElement('canvas'), { width: side(bmp.width), height: side(bmp.height) });
+      cv.getContext('2d').drawImage(bmp, 0, 0, cv.width, cv.height);
+      return cv;
+    };
+    const list = [];
+    for (const [i, some] of groups) {  // one list of corners for each material
+      const v = new Float32Array(some.reduce((n, a) => n + a.length, 0));
+      let from = 0;
+      for (const a of some) { v.set(a, from); from += a.length; }
+      if (v.length) list.push({ v, picture: await picture(i) });
+    }
+    if (!list.length) throw Error('it has no 3D shape in it');
+    return list;
+  }
+
+  // Some files lie on their side: product.json can say how to turn them, in degrees round x, then y, then z.
+  function turnModel(list, [x, y, z]) {
+    const R = mul(rz(z * PI / 180), mul(ry(y * PI / 180), rx(x * PI / 180)));
+    const at = (v, k) => { const p = [v[k], v[k + 1], v[k + 2]]; for (let q = 0; q < 3; q++) v[k + q] = R[q * 3] * p[0] + R[q * 3 + 1] * p[1] + R[q * 3 + 2] * p[2]; };
+    for (const { v } of list) for (let k = 0; k < v.length; k += 12) { at(v, k); at(v, k + 3); }  // positions and normals
+  }
+
+  // Moves the model to the middle and scales it like the built-in ones, so the cards and the try-on fit every product.
+  function fitModel(list, kind) {
+    const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9];
+    for (const { v } of list) for (let k = 0; k < v.length; k += 12) for (let q = 0; q < 3; q++) { lo[q] = Math.min(lo[q], v[k + q]); hi[q] = Math.max(hi[q], v[k + q]); }
+    let far = 0;  // the farthest corner from the middle, so nothing leaves the picture while it turns
+    for (const { v } of list) for (let k = 0; k < v.length; k += 12) far = Math.max(far, Math.hypot(v[k] - (lo[0] + hi[0]) / 2, v[k + 1] - (lo[1] + hi[1]) / 2, v[k + 2] - (lo[2] + hi[2]) / 2));
+    const size = sub(hi, lo), head = kind === 'headphones';
+    const scale = head ? 1.52 / (size[1] || 1) : kind === 'watch' ? 1.7 / (size[1] || 1) : 1 / Math.max(far, 1e-9);  // headphones: as tall as the built-in ones, so the cups are at the ears
+    for (const { v } of list) for (let k = 0; k < v.length; k += 12) for (let q = 0; q < 3; q++) v[k + q] = (v[k + q] - (lo[q] + hi[q]) / 2) * scale;
+  }
+
+  async function loadGlb(url, { kind, turn = [0, 0, 0] }) {
+    const list = await readGlb(await (await fetch(url)).arrayBuffer());
+    if (turn.some(Boolean)) turnModel(list, turn);
+    fitModel(list, kind);
+    let width = 0;  // how far it goes left and right now
+    for (const { v } of list) for (let k = 0; k < v.length; k += 12) width = Math.max(width, 2 * Math.abs(v[k]));
+    const lo = [9, 9, 9], hi = [-9, -9, -9];
+    for (const { v } of list) for (let k = 0; k < v.length; k += 12) for (let q = 0; q < 3; q++) { lo[q] = Math.min(lo[q], v[k + q]); hi[q] = Math.max(hi[q], v[k + q]); }
+    const longest = Math.max(...sub(hi, lo));
+    return Object.assign(list.map(({ v, picture }) => {
+      const part = { b: gl.createBuffer(), n: v.length / 12, file: true, tex: null };
+      gl.bindBuffer(gl.ARRAY_BUFFER, part.b); gl.bufferData(gl.ARRAY_BUFFER, v, gl.STATIC_DRAW);
+      if (picture) {
+        part.tex = gl.createTexture();
+        gl.bindTexture(gl.TEXTURE_2D, part.tex);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, picture);
+        gl.generateMipmap(gl.TEXTURE_2D);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+      }
+      return part;
+    }), { width, longest });
+  }
+
+  function drawPart(p) {
+    const step = p.file ? 48 : 40;  // bytes per corner
+    gl.bindBuffer(gl.ARRAY_BUFFER, p.b);
+    gl.vertexAttribPointer(loc.p, 3, gl.FLOAT, false, step, 0);
+    gl.vertexAttribPointer(loc.n, 3, gl.FLOAT, false, step, 12);
+    gl.vertexAttribPointer(loc.c, 4, gl.FLOAT, false, step, 24);
+    if (p.tex) { gl.enableVertexAttribArray(loc.u); gl.vertexAttribPointer(loc.u, 2, gl.FLOAT, false, step, 40); gl.bindTexture(gl.TEXTURE_2D, p.tex); } else gl.disableVertexAttribArray(loc.u);
+    gl.uniform1f(loc.T, p.tex ? 1 : 0);
+    gl.drawArrays(gl.TRIANGLES, 0, p.n);
+  }
+
+  // What a tried-on product is worn on: the shape of a head or an arm, in the same measures as the built-in model. It is
+  // drawn first and without color, so it hides the far ear cup and the back of the strap, as the real one would.
+  const WORN = {
+    headphones: (m) => m.blob([0, -0.3, 0.16], [0.6, 0.88, 0.7], 1, [0, 0, 0], 0, 20),
+    watch: (m) => m.surf(1, 40, (u, v) => [4 * (2 * u - 1), 0.64 * sin(v * 2 * PI), -0.62 + 0.46 * cos(v * 2 * PI)], [0, 0, 0]),  // a long tube through the strap
+  };
+  const worn = {};
+  function wornOn(kind) {
+    if (!worn[kind]) {
+      const like = BUILD[kind](), m = WORN[kind](new Mesh());
+      for (let i = 0; i < m.v.length; i += 10) for (let q = 0; q < 3; q++) m.v[i + q] = (m.v[i + q] - like.middle[q]) / like.reach;
+      worn[kind] = { b: gl.createBuffer(), n: m.v.length / 10 };
+      gl.bindBuffer(gl.ARRAY_BUFFER, worn[kind].b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(m.v), gl.STATIC_DRAW);
+    }
+    return worn[kind];
+  }
+
   const mul = (a, b) => [0, 1, 2].flatMap((r) => [0, 1, 2].map((c) => a[r * 3] * b[c] + a[r * 3 + 1] * b[3 + c] + a[r * 3 + 2] * b[6 + c]));  // a x b
   const rx = (a) => [1, 0, 0, 0, cos(a), -sin(a), 0, sin(a), cos(a)];  // turn round x
   const ry = (a) => [cos(a), 0, sin(a), 0, 1, 0, -sin(a), 0, cos(a)];  // turn round y
   const rz = (a) => [cos(a), -sin(a), 0, sin(a), cos(a), 0, 0, 0, 1];  // turn round z
-  const tilt = (key) => mul(rx(FLAT.has(key) ? 0.95 : 0.22), ry(key === 'charger' ? 2.5 : 0));  // starting view (the charger shows its pins)
+  const ownFile = (key) => !!(files[key] && files[key].parts);  // drawn from its own file
+  const tilt = (key) => mul(rx(FLAT.has(kindOf(key)) && !ownFile(key) ? 0.95 : 0.22), ry(kindOf(key) === 'charger' && !ownFile(key) ? 2.5 : 0));  // starting view (the charger shows its pins)
 
   const turned = {};  // key -> { R, zoom } once somebody has turned the big model by hand
   const pose = (key, t) => turned[key] || (turned[key] = { R: mul(tilt(key), ry(-0.5 + t)), zoom: 1 });  // the model's turn (starts where the sway is)
@@ -289,25 +504,29 @@ const Nova3D = (() => {
   const zoom = (key, f) => { const p = pose(key, spin()); p.zoom = Math.min(1.8, Math.max(0.6, p.zoom * f)); };  // zoom between 0.6 and 1.8
   const reset = (key) => { delete turned[key]; };  // back to the swaying start view
 
+  // Headphones that are closed in their file are opened to the width of a head while they are worn.
+  function openUp(key, R) {
+    const own = kindOf(key) === 'headphones' && files[key] && files[key].parts;
+    const w = own ? Math.min(1.5, Math.max(1, 1.56 / (own.width || 1.56))) : 1;
+    return R.map((v, i) => (i % 3 === 0 ? v * w : v));  // only left and right
+  }
+
   function draw(cv, glow) {  // draws one model into one page canvas
     const key = cv.dataset.model, w0 = cv.clientWidth, h0 = cv.clientHeight;
-    if (!BUILD[key] || !w0 || !h0) return;  // unknown model or hidden canvas
+    const list = w0 && h0 && parts(key);  // what to draw
+    if (!list) return;  // hidden, or nothing to draw
     const k = Math.min(window.devicePixelRatio || 1, 2, MAX / Math.max(w0, h0));  // pixel density, limited
     const w = Math.round(w0 * k), h = Math.round(h0 * k);
     if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
-    const { b, n } = buffer(key);
     const mine = cv.dataset.big !== undefined && turned[key];  // the big model was turned by hand
     const ar = cv.dataset.ar !== undefined && arPose[key];  // the try-on model follows the hand
-    const R = ar || (mine ? mine.R : mul(tilt(key), ry(-0.5 + spin())));  // which rotation to use
+    const R = ar ? openUp(key, ar) : (mine ? mine.R : mul(tilt(key), ry(-0.5 + spin())));  // which rotation to use
     gl.viewport(0, 0, w, h); gl.scissor(0, 0, w, h);  // draw in the bottom-left w x h of the hidden canvas
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-    gl.bindBuffer(gl.ARRAY_BUFFER, b);
-    gl.vertexAttribPointer(loc.p, 3, gl.FLOAT, false, 40, 0);  // position: 3 numbers at byte 0 of each 40-byte corner
-    gl.vertexAttribPointer(loc.n, 3, gl.FLOAT, false, 40, 12);  // normal
-    gl.vertexAttribPointer(loc.c, 4, gl.FLOAT, false, 40, 24);  // color + glow
     gl.uniformMatrix3fv(loc.R, false, [R[0], R[3], R[6], R[1], R[4], R[7], R[2], R[5], R[8]]);  // WebGL wants it column by column
     gl.uniform1f(loc.A, w / h); gl.uniform1f(loc.Z, mine ? mine.zoom : 1); gl.uniform3fv(loc.G, glow);  // aspect, zoom, rim color
-    gl.drawArrays(gl.TRIANGLES, 0, n);
+    if (ar && WORN[kindOf(key)]) { gl.colorMask(false, false, false, false); drawPart(wornOn(kindOf(key))); gl.colorMask(true, true, true, true); }  // the head or the arm hides what is behind it
+    list.forEach(drawPart);
     const ctx = cv.getContext('2d');
     ctx.clearRect(0, 0, w, h);
     ctx.drawImage(glCanvas, 0, MAX - h, w, h, 0, 0, w, h);  // copy the drawing into the page canvas
@@ -325,12 +544,15 @@ const Nova3D = (() => {
   let ok = false;  // whether 3D works
   try { ok = init(); } catch (err) { console.error('3D is not available:', err); }
   if (ok) requestAnimationFrame(frame);  // start drawing
-  return { ok, rotate, zoom, reset, setPose, models: Object.keys(BUILD) };  // what other files can use
+  return { ok, rotate, zoom, reset, setPose, shapes: new Set(Object.keys(BUILD)), kindOf, problem: (key) => (files[key] || {}).error, // how wide a canvas must be, in lengths of the product's longest side, for it to look as long as it is
+    perUnit: (key) => { const own = files[key] && files[key].parts; return 2.62 / ((own && own.longest) || 1.9); },
+    ready: (key) => !!(files[key] || {}).parts };  // what other files can use
 })();
 
 // The 3D model of a product or category; its flat drawing is the fallback when WebGL is missing.
 function view3d(key, style = '', { big = false } = {}) {
-  if (Nova3D.ok && Nova3D.models.includes(key)) return `<canvas class="p3d" data-model="${key}"${big ? ' data-big' : ''} style="${style}"></canvas>`;  // a 3D canvas
-  const item = PRODUCTS.find((p) => p.id === key) || CATEGORIES.find((c) => c.id === key);
+  const p = product(key);
+  if (Nova3D.ok && ((p && p.glb) || Nova3D.shapes.has(Nova3D.kindOf(key)))) return `<canvas class="p3d" data-model="${key}"${big ? ' data-big' : ''} style="${style}"></canvas>`;  // a 3D canvas
+  const item = p;
   return `<img src="${item ? item.ill : ''}" style="${style}" alt="">`;  // a flat picture instead
 }

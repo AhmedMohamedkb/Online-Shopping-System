@@ -14,12 +14,12 @@ const CMP_PAIRS = [['laptop', 'charger'], ['tablet', 'watch'], ['laptop', 'watch
 const CMP_LIMIT = 90;  // seconds; a failed task counts as this long
 const CMP_QUESTIONS = [['satisfaction', 'I was satisfied with using the store this way.'],  // the three rating questions
   ['engagement', 'Using the store this way was engaging.'], ['usability', 'The store was easy to use this way.']];
-const cmp = { pid: null, session: null, block: 0, next: 0, task: null, order: [], rating: null, finished: false, note: '' };  // test state: participant, session, technique number, task number, ...
+const cmp = { asking: null, pid: null, session: null, block: 0, next: 0, task: null, order: [], rating: null, finished: false, note: '' };  // test state: participant, session, technique number, task number, ...
 
 const cmpNow = () => cmp.order[cmp.block];  // the technique being tested now
 const cmpPair = () => CMP_PAIRS[(cmp.number + cmp.block) % 3];  // the two products for this technique
 // Whether this technique ('hand' or 'object') must not work right now.
-const cmpBlocks = (technique) => !!cmp.pid && (!!cmp.rating || cmp.finished || cmpNow() !== technique);
+const cmpBlocks = (technique) => !!cmp.pid && (cmp.rating ? technique !== 'hand' : cmp.finished || cmpNow() !== technique);  // the ratings are always given with the hand
 
 function cmpTasks() {  // the three tasks for the current technique
   const [a, b] = cmpPair();
@@ -34,11 +34,31 @@ function cmpTasks() {  // the three tasks for the current technique
   ];
 }
 
-function cmpStart() {  // C: start the test
-  if (exp.pid) return alert('End the other session first (X).');
-  const typed = prompt('COMPARISON TEST\nParticipant number (1, 2, 3 ...; 0 for a trial run). No names.'), code = participantCode(typed);
-  if (!code) { if (typed) alert('Type a number, never a name.'); return; }
-  if (state.camera !== 'on' && !confirm('The camera is not on yet, and both techniques need it. Start anyway?')) return;  // both techniques use the camera
+// C asks for the participant number on the page itself. A browser dialog would stop the page, and the camera with it.
+function cmpAsk() {
+  if (exp.pid) return toast('warning', 'warning', 'Comparison test', 'End the other session first (X).');
+  cmp.asking = '';
+  cmpAskShow();
+}
+function cmpAskShow() {
+  let el = document.querySelector('.cmp-ask');
+  if (cmp.asking === null) return el && el.remove();
+  el = el || document.body.appendChild(Object.assign(document.createElement('div'), { className: 'cmp' }));
+  el.classList.add('cmp-ask');
+  el.innerHTML = `<div class="cmp-card"><h1>Comparison test</h1><p>Type the participant number: 1, 2, 3 ... (0 for a trial run). No names.</p>
+    <div class="cmp-number">${cmp.asking || '&nbsp;'}</div><p>${state.camera === 'on' ? '' : '<b>The camera is not on yet.</b> '}Enter = start · Esc = cancel</p></div>`;
+}
+function cmpAskKey(e) {
+  if (/^[0-9]$/.test(e.key) && cmp.asking.length < 3) cmp.asking += e.key;
+  else if (e.key === 'Backspace') cmp.asking = cmp.asking.slice(0, -1);
+  else if (e.key === 'Escape') cmp.asking = null;
+  else if (e.key === 'Enter' && cmp.asking !== '') { const typed = cmp.asking; cmp.asking = null; cmpAskShow(); return cmpStart(typed); }
+  cmpAskShow();
+}
+
+function cmpStart(typed) {  // starts the test for the number typed
+  const code = participantCode(typed);
+  if (!code) return;
   if (!state.user) state.user = { userId: 'GUEST', name: 'Guest', device: 'comparison test' };  // sign in as a guest
   const number = Number(code.slice(1));
   Object.assign(cmp, { pid: code, session: localTime(), number, order: CMP_ORDERS[(number + 1) % 2], block: 0, next: 0, task: null, rating: null, finished: false, note: '' });  // odd participant numbers start with the hand
@@ -97,34 +117,32 @@ function cmpAction(name) {  // counts every action during a task
   if (name === 'unrecognized') cmp.task.unrecognized += 1;
 }
 
-// After each technique the participant answers three questions with the number keys; Backspace takes the last answer back.
+// After each technique the participant answers three questions with the hand: point at a number and pinch. Another
+// pinch in the same row changes the answer. The hand works here for both techniques.
 function cmpRate() {
   cmp.rating = {};
-  const el = document.body.appendChild(Object.assign(document.createElement('div'), { className: 'cmp' }));  // the rating card
-  el.innerHTML = `<div class="cmp-card"><h1>How was ${TECHNIQUES[cmpNow()][0]}?</h1><p>Press a number from 1 to 7 on the keyboard. 1 = not at all, 7 = very much.</p>
-    ${CMP_QUESTIONS.map(([key, text]) => `<div class="cmp-q" data-key="${key}"><b>${text}</b><span>${[1, 2, 3, 4, 5, 6, 7].map((n) => `<button data-n="${n}">${n}</button>`).join('')}</span></div>`).join('')}
-    <button class="cmp-go" disabled>Enter = continue · Backspace = change the last answer</button></div>`;
-  cmpRateShow();  // mark the first question
-}
-function cmpRateShow() {  // shows which question is next and which numbers were chosen
-  const next = CMP_QUESTIONS.find(([key]) => !(key in cmp.rating));  // the first question without an answer
-  document.querySelectorAll('.cmp-q').forEach((q) => {
-    q.classList.toggle('now', !!next && q.dataset.key === next[0]);  // highlight the question to answer now
-    q.querySelectorAll('button').forEach((x) => x.classList.toggle('on', Number(x.dataset.n) === cmp.rating[q.dataset.key]));  // light up the chosen number
-  });
-  document.querySelector('.cmp-go').disabled = !!next;  // Continue only when all are answered
-}
-function cmpRateKey(e) {  // the keys on the rating card: 1-7 answer, Backspace undo, Enter continue
-  const number = (/^(?:Digit|Numpad)([1-7])$/.exec(e.code || '') || [])[1], answered = CMP_QUESTIONS.filter(([key]) => key in cmp.rating);  // the number key pressed (top row or keypad), and the questions already answered
-  if (number && !e.repeat && answered.length < CMP_QUESTIONS.length) cmp.rating[CMP_QUESTIONS[answered.length][0]] = Number(number);  // answer the next question
-  else if (e.key === 'Backspace' && answered.length) delete cmp.rating[answered[answered.length - 1][0]];  // take the last answer back
-  else if (e.key === 'Enter' && !e.repeat) return cmpRated(document.querySelector('.cmp'));  // continue (only works when all are answered)
+  document.body.appendChild(Object.assign(document.createElement('div'), { className: 'overlay cmp' }));  // the rating card
   cmpRateShow();
 }
-function cmpRated(el) {  // sends the ratings and moves to the next technique
-  if (Object.keys(cmp.rating).length < CMP_QUESTIONS.length) return;
+function cmpRateShow() {  // draws the card with the answers chosen so far
+  const el = document.querySelector('.cmp');
+  if (!el) return;
+  const keep = focused && focused.dataset.action, done = CMP_QUESTIONS.every(([key]) => key in cmp.rating);
+  el.innerHTML = `<div class="cmp-card"><h1>How was ${TECHNIQUES[cmpNow()][0]}?</h1><p>Point at a number with your hand and pinch. 1 = not at all, 7 = very much.</p>
+    ${CMP_QUESTIONS.map(([key, text]) => `<div class="cmp-q${key in cmp.rating ? ' answered' : ''}"><b>${text}</b><span>${[1, 2, 3, 4, 5, 6, 7].map((n) => `<button data-focus data-action="cmp-rate:${key}:${n}" data-label="${n}"${cmp.rating[key] === n ? ' class="on"' : ''}>${n}</button>`).join('')}</span></div>`).join('')}
+    ${done ? '<button class="cmp-go" data-focus data-action="cmp-rated" data-label="Continue">Continue</button>' : '<p class="cmp-wait">Answer all three to continue.</p>'}</div>`;
+  if (keep) { const again = el.querySelector(`[data-action="${keep}"]`); if (again) setFocus(again); }  // keep the highlight where the hand is
+}
+function cmpRateAnswer(key, n) {
+  if (!cmp.rating) return;
+  cmp.rating[key] = Number(n);
+  cmpRateShow();
+}
+function cmpRated() {  // sends the ratings and moves to the next technique
+  const el = document.querySelector('.cmp');
+  if (!cmp.rating || Object.keys(cmp.rating).length < CMP_QUESTIONS.length) return;
   expSend({ type: 'cmp_rating', participant: cmp.pid, session: cmp.session, technique: cmpNow(), task_no: (cmp.block + 1) * 10 + 9, ...cmp.rating, ended_at: localTime() });
-  el.remove();
+  el.remove(); focused = null;
   cmp.rating = null; cmp.next = 0; cmp.note = '';
   if (cmp.block + 1 < cmp.order.length) cmp.block += 1; else cmp.finished = true;  // next technique, or finished
   cmpReset(() => go('home'));
@@ -139,7 +157,7 @@ function cmpPanel() {  // draws the panel for the person running the test
   const waiting = cmpNow() === 'object' ? (state.control ? '<span class="exp-ok">object seen</span>' : '<span class="exp-bad">hold up the object</span>') : '';  // is the control object in view?
   let text;
   if (cmp.finished) text = '<b>Finished, thank you!</b> Press C to end the session.';
-  else if (cmp.rating) text = 'The participant presses the answers on the keyboard.';
+  else if (cmp.rating) text = 'The participant answers with the hand: point at a number and pinch.';
   else if (t) text = `<b>${t.say}</b> <span class="exp-time">${Math.floor(t.seconds)} s</span>`;
   else if (cmp.next === 0) text = `Part ${cmp.block + 1} of ${cmp.order.length}: use <b>${what}</b>. ${how} Practise for a minute. Then read aloud: “${cmpTasks()[0].say}” and <b>press N</b>`;
   else text = `${cmp.note} Read aloud: “${cmpTasks()[cmp.next].say}” and <b>press N</b>`;
@@ -151,10 +169,11 @@ function cmpPanel() {  // draws the panel for the person running the test
 function cmpKey(e) {  // returns true if the key was used (or blocked)
   const k = keyLetter(e);
   if (e.ctrlKey || e.altKey || e.metaKey || /^f\d/.test(k)) return false;  // let browser shortcuts and F-keys through
-  if (k === 'c') { cmp.pid ? cmpStop() : cmpStart(); return true; }
+  if (cmp.asking !== null) { cmpAskKey(e); return true; }  // typing the participant number
+  if (k === 'c') { cmp.pid ? cmpStop() : cmpAsk(); return true; }
   if (!cmp.pid) return false;
-  if (cmp.rating) cmpRateKey(e);  // the rating card is open: keys answer the questions
-  else if (k === 'n') cmpNext(); else if (k === 'f') cmpFinish('failed');  // N next task, F failed
+  if (cmp.rating) return true;  // the participant answers with the hand
+  if (k === 'n') cmpNext(); else if (k === 'f') cmpFinish('failed');  // N next task, F failed
   return true;  // every other key is swallowed during the test
 }
 

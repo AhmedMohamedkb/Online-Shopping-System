@@ -1,5 +1,6 @@
-// The 9 NOVA products, built in code from simple shapes (rounded boxes, tubes, turned profiles),
-// so no model files are needed. The shapes match the web store's models in 01_interface/nova3d.js.
+// The products. They come from the store's catalog folder (NovaCatalog.cs); the nine below are used only without it.
+// A product with a model.glb shows that file. The others get a simple model of their kind, built here from rounded
+// boxes, tubes and turned profiles. The shapes match the web store's models in 01_interface/nova3d.js.
 using System;  // Func, Array
 using System.Collections.Generic;  // List, Dictionary
 using UnityEngine;  // Unity basics
@@ -8,17 +9,18 @@ using UnityEngine.Rendering;  // IndexFormat (meshes with many corners)
 // One product: id, name, price and specs for the price tag.
 public class NovaProduct
 {
-    public string Id, Name;
+    public string Id, Name, Kind, Section = "", Glb;  // Glb: the path of its model file, or null
+    public float[] Turn = { 0, 0, 0 };  // how the file must be turned to stand upright, in degrees round x, y and z
     public int Price;
     public string[] Specs;      // "Label: value" lines for the price tag
-    public NovaProduct(string id, string name, int price, params string[] specs) { Id = id; Name = name; Price = price; Specs = specs; }
+    public NovaProduct(string id, string name, int price, params string[] specs) { Id = Kind = id; Name = name; Price = price; Specs = specs; }
     public string PriceText => "EGP " + Price.ToString("N0");  // e.g. "EGP 14,999"
 }
 
 public static class NovaProducts
 {
     // id (also the Vuforia target name of the product's card), name, price (EGP), specs.
-    public static readonly NovaProduct[] All =
+    static readonly NovaProduct[] Nine =
     {
         new NovaProduct("phone", "Phone", 14999, "Screen: 6.5 inch", "Storage: 128 GB", "Battery: All day"),
         new NovaProduct("laptop", "Laptop", 27999, "Screen: 15.6 inch", "Memory: 16 GB", "Storage: 512 GB"),
@@ -30,6 +32,23 @@ public static class NovaProducts
         new NovaProduct("cable", "Charger Cable", 249, "Length: 1 metre", "Ends: USB-C to USB-C", "Charging: Fast"),
         new NovaProduct("tablet", "Tablet", 9999, "Screen: 11 inch", "Storage: 128 GB", "Battery: 10 hours"),  // the ninth product
     };
+
+    static NovaProduct[] all;
+    public static NovaProduct[] All => all ??= NovaCatalog.Load(NovaCatalog.Folder()) ?? Nine;  // read once
+    public static void Forget() { all = null; models.Clear(); }  // read the folders again
+
+    static readonly Dictionary<string, NovaModel> models = new Dictionary<string, NovaModel>();  // models already loaded
+
+    // What to draw for a product: its own file, or the built-in model of its kind.
+    public static NovaModel ModelFor(NovaProduct p, Material look)
+    {
+        if (models.TryGetValue(p.Id, out var model) && model.Mesh) return model;
+        if (p.Glb != null)
+            try { model = Glb.Load(p.Glb, p.Id, look, p.Turn); }
+            catch (Exception e) { Debug.LogWarning("NOVA AR: " + p.Id + "/model.glb cannot be shown: " + e.Message); model = null; }
+        else model = null;
+        return models[p.Id] = model ?? new NovaModel { Mesh = MeshFor(p.Kind), Materials = new[] { look } };
+    }
 
     public static int IndexOf(string id) => Array.FindIndex(All, p => p.Id == id);  // position of a product id, or -1
 
@@ -50,6 +69,9 @@ public static class NovaProducts
             case "charger": m = Charger(); break;
             case "cable": m = Cable(); break;
             case "tablet": m = Tablet(); break;
+            case "speaker": m = Speaker(); break;
+            case "powerbank": m = PowerBank(); break;
+            case "gamepad": m = Gamepad(); break;
             default: m = Headphones(); break;
         }
         mesh = m.Done(id);
@@ -111,6 +133,61 @@ public static class NovaProducts
                 return V(o.x - s * (0.05f - 0.08f * sin(b)), o.y + r * cos(a), r * sin(a));
             }, NovaMesh.Solid(P));
         }
+        return m;
+    }
+
+    static NovaMesh Speaker()
+    {
+        var m = new NovaMesh();
+        Color B = hex("#2f7f8f"), D = hex("#1b1c28"), A = hex("#a190ff"), rib = hex("#27697a");
+        float L = 0.95f, R = 0.42f;
+        m.LatheX(V(-L, 0, 0), 1, new[,] { { 0, R * 0.9f }, { 0.06f, R }, { 2 * L - 0.06f, R }, { 2 * L, R * 0.9f } }, B);
+        for (int i = 1; i < 16; i++) m.LatheX(V(-L + i * 0.119f, 0, 0), 1, new[,] { { 0, R + 0.001f }, { 0.012f, R + 0.012f }, { 0.024f, R + 0.001f } }, rib);   // fabric ribs
+        foreach (int s in new[] { -1, 1 })
+        {
+            m.LatheX(V(s * L, 0, 0), s, new[,] { { 0, R * 0.92f }, { 0.05f, R * 0.86f }, { 0.02f, R * 0.72f }, { 0, R * 0.3f }, { 0.04f, R * 0.2f }, { 0.05f, 0 } }, D);
+            m.LatheX(V(s * L, 0, 0), s, new[,] { { 0.052f, R * 0.2f }, { 0.056f, R * 0.14f }, { 0.056f, 0 } }, A, 0.4f);
+            m.Blob(V(s * 0.55f, -R - 0.02f, 0), V(0.14f, 0.05f, 0.2f), 0.5f, D, 0, 10);
+        }
+        for (int i = 0; i < 3; i++) m.Blob(V(-0.24f + i * 0.24f, R + 0.005f, 0.06f), V(0.07f, 0.025f, 0.06f), 0.6f, D, 0, 10);
+        return m;
+    }
+
+    static NovaMesh PowerBank()
+    {
+        var m = new NovaMesh();
+        m.Blob(V(0, 0, 0), V(0.48f, 0.92f, 0.17f), 0.24f, hex("#4d5bd6"), 0, 26);
+        m.Blob(V(0, 0, 0.165f), V(0.4f, 0.82f, 0.012f), 0.2f, hex("#5f6df0"));
+        for (int i = 0; i < 4; i++) m.Blob(V(-0.18f + i * 0.12f, -0.6f, 0.18f), V(0.03f, 0.03f, 0.008f), 1, hex(i < 3 ? "#4bde9f" : "#2b336e"), i < 3 ? 1 : 0.2f, 10);
+        m.Blob(V(0, 0.93f, 0), V(0.13f, 0.015f, 0.045f), 0.6f, hex("#12121a"));
+        m.Blob(V(0.26f, 0.93f, 0), V(0.09f, 0.013f, 0.04f), 0.4f, hex("#b9bccb"));
+        var Y = NovaMesh.Solid(hex("#ffd24a"));                                                        // lightning sign
+        m.Surf(4, 4, (u, v) => V(-0.02f - 0.1f * u + 0.12f * v, 0.28f - 0.3f * u, 0.18f), Y, 0.8f);
+        m.Surf(4, 4, (u, v) => V(0.06f - 0.1f * u + 0.12f * v * (1 - u), 0.02f - 0.3f * u, 0.18f), Y, 0.8f);
+        return m;
+    }
+
+    static NovaMesh Gamepad()
+    {
+        var m = new NovaMesh();
+        Color B = hex("#eceef6"), D = hex("#23232e"), K = hex("#12121a");
+        m.Blob(V(0, 0.08f, 0), V(0.78f, 0.4f, 0.17f), 0.62f, B, 0, 26);
+        foreach (int s in new[] { -1, 1 })
+        {
+            m.Tube(22, t => V(s * (0.6f + 0.22f * sin(t * PI / 2)), 0.08f - 0.78f * t, -0.03f * t), 0.24f, B, r2: 0.17f, refDir: V(1, 0, 0), m: 18);   // grips
+            m.Blob(V(s * 0.82f, -0.7f, -0.03f), V(0.17f, 0.19f, 0.24f), 1, B, 0, 14);
+            m.Blob(V(s * 0.5f, 0.46f, -0.04f), V(0.2f, 0.06f, 0.1f), 0.6f, D, 0, 12);                  // shoulder buttons
+            Pin(m, V(s * 0.27f, -0.12f, 0.13f), 0.17f, 0.05f, hex("#c9ccda"));
+            Pin(m, V(s * 0.27f, -0.12f, 0.16f), 0.075f, 0.09f, K);
+            m.Blob(V(s * 0.27f, -0.12f, 0.27f), V(0.12f, 0.12f, 0.035f), 0.8f, K, 0, 14);              // sticks
+        }
+        m.Box(V(-0.52f, 0.16f, 0.18f), V(0.14f, 0.045f, 0.025f), D);
+        m.Box(V(-0.52f, 0.16f, 0.18f), V(0.045f, 0.14f, 0.025f), D);
+        string[] c = { "#4bde9f", "#ff6f7d", "#5ec8ff", "#ffb238" };
+        Vector3[] at = { V(0, 0.12f, 0), V(0.12f, 0, 0), V(-0.12f, 0, 0), V(0, -0.12f, 0) };
+        for (int i = 0; i < 4; i++) m.Blob(V(0.52f + at[i].x, 0.16f + at[i].y, 0.185f), V(0.052f, 0.052f, 0.03f), 1, hex(c[i]), 0.4f, 12);
+        m.Blob(V(0, 0.2f, 0.165f), V(0.16f, 0.09f, 0.015f), 0.4f, D);
+        m.Blob(V(0, 0.02f, 0.17f), V(0.045f, 0.045f, 0.015f), 1, hex("#a190ff"), 0.8f, 10);
         return m;
     }
 

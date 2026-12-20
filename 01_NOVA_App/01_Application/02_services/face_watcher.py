@@ -310,7 +310,7 @@ class FaceWatcher:
                         if changed and self.user:
                             self.send({"type": "face", "mood": changed})
                         if self.want_gaze:
-                            feats = features(self.latest[1], blend)  # the 6 gaze numbers
+                            feats = features(self.latest[1], blend)  # the 9 gaze numbers
                             if self.gaze.target is not None:  # calibrating: save a sample
                                 self.gaze.add(feats)
                             elif (point := self.gaze.predict(feats)):  # calibrated: send where the user looks

@@ -4,6 +4,7 @@ Shader "NOVA/Product"
 {
     Properties
     {
+        _MainTex ("Color picture", 2D) = "white" {}  // from the product's .glb; plain white for the models built in code
         _Glow ("Rim glow", Color) = (0.63, 0.56, 1, 1)  // colour of the edge glow (set per style by NovaARViewer)
     }
     SubShader
@@ -17,10 +18,11 @@ Shader "NOVA/Product"
             #pragma fragment frag      // the pixel function below
             #include "UnityCG.cginc"   // Unity's helper functions
 
+            sampler2D _MainTex;
             float4 _Glow;              // the rim colour from Properties
 
-            struct appdata { float4 vertex : POSITION; float3 normal : NORMAL; float4 color : COLOR; };            // what each corner has
-            struct v2f { float4 pos : SV_POSITION; float3 n : TEXCOORD0; float3 p : TEXCOORD1; float4 c : COLOR; }; // passed to the pixel function
+            struct appdata { float4 vertex : POSITION; float3 normal : NORMAL; float4 color : COLOR; float2 uv : TEXCOORD0; };  // what each corner has
+            struct v2f { float4 pos : SV_POSITION; float3 n : TEXCOORD0; float3 p : TEXCOORD1; float4 c : COLOR; float2 uv : TEXCOORD2; }; // passed to the pixel function
 
             v2f vert(appdata i)
             {
@@ -28,12 +30,14 @@ Shader "NOVA/Product"
                 o.pos = UnityObjectToClipPos(i.vertex);                // position on the screen
                 o.p = UnityObjectToViewPos(i.vertex);                  // position seen from the camera
                 o.n = mul((float3x3)UNITY_MATRIX_IT_MV, i.normal);     // normal seen from the camera
+                o.uv = i.uv;
                 o.c = i.color;                                         // colour + glow
                 return o;
             }
 
             float4 frag(v2f i) : SV_Target
             {
+                i.c.rgb *= tex2D(_MainTex, i.uv).rgb;                  // the picture's color here
                 float3 n = normalize(i.n), e = normalize(-i.p);        // surface normal, direction to the eye
                 if (dot(n, e) < 0) n = -n;                       // both sides lit, like the web version
                 float3 l = normalize(float3(-0.5, 0.9, 0.8)), h = normalize(l + e);  // key light from the top left, half vector for the shine

@@ -7,7 +7,7 @@ const ICONS = {};  // icon name -> SVG text (filled by start())
 const icon = (name, style = '') => `<span class="icon"${style ? ` style="${style}"` : ''}>${ICONS[name] || ''}</span>`;  // HTML for one icon
 
 const state = {  // everything the page knows right now
-  route: 'style', params: {}, history: [], started: false, heat: [], dwell: {}, gazeTime: 0,  // current screen, its parameters, the back history; started: style chosen and signed in; gaze data
+  route: 'how', params: {}, history: [], started: false, heat: [], dwell: {}, gazeTime: 0,  // current screen, its parameters, the back history; started: style chosen and signed in; gaze data
   user: null, camera: 'off', hand: 'none', pose: 'none', cursor: null, landmarks: null,  // signed-in user; camera and hand status; hand shape; hand points
   bt: { devices: [], registered: null },  // nearby Bluetooth devices
   cart: {}, selected: null, justAdded: false,  // cart: product id -> quantity
@@ -454,10 +454,12 @@ const ACTIONS = {
   cat: (cat) => go('category', { cat }),  // open a category
   rotate: (id) => setRotating(id),  // start turning a 3D model by hand
   theme: (t) => {  // a style was chosen
-    saveTheme(t); state.history = [];
-    if (state.started) return go('home');  // changed later: back to Home
-    if (!state.user) return go('how');  // sign in next
-    state.signinAt = performance.now(); go('signin'); readyWhenCameraOn();  // already signed in
+    state.history = [];
+    if (!hasAccount()) { saveTheme(t); return go(state.started ? 'home' : 'ready'); }  // a guest chooses on every visit
+    if (state.gender) return;  // an account keeps the one it was made with
+    shop('POST', 'account', { user: state.user.userId, gender: t }).then(({ gender }) => {
+      state.gender = gender; saveTheme(gender); go(state.started ? 'home' : 'ready');
+    }, (err) => toast('warning', 'warning', 'Not saved', plain(err.message)));
   },
   product: (id) => go('product', { id }),  // open a product
   camera: (id) => go('camera', { id }),  // open "Show me a product"
@@ -467,6 +469,7 @@ const ACTIONS = {
   selected: (id) => { state.selected = id; go('selected', { id }); },
   undo: () => { state.selected = null; toast('neutral', 'arrow-left', 'Selection undone', 'Nothing was added to your cart.'); back(); },  // Figma: undo the selection
   add: (id) => {  // add one to the cart
+    if ((state.cart[id] || 0) >= product(id).stock) return toast('warning', 'warning', 'Sold out', `There is no more ${product(id).name} in stock.`);
     state.cart[id] = (state.cart[id] || 0) + 1; state.justAdded = true;
     toast('live', 'check', 'Cart updated', `${product(id).name} added · Cart (${cartCount()})`);
     go('cart');
@@ -474,6 +477,7 @@ const ACTIONS = {
   qty: (id, d) => {  // one more (+1) or one less (-1)
     const q = (state.cart[id] || 0) + Number(d);
     if (q <= 0) return ACTIONS.remove(id);  // none left: remove it
+    if (q > product(id).stock) return toast('warning', 'warning', 'No more in stock', `We have ${product(id).stock} of ${product(id).name}.`);
     state.cart[id] = q; render();
     toast('live', 'check', 'Quantity updated', `${product(id).name} · Qty ${q} · Total ${egp(cartTotal())}`);
   },
@@ -484,14 +488,33 @@ const ACTIONS = {
   'forget-all': () => { exp.forgot = true; ACTIONS.forgetAll(); },  // "Yes, clear it"
   forgetAll: () => { tellActivity('forget_all', []); state.history = []; go('myHistory'); toast('neutral', 'check', 'History cleared', 'NOVA starts fresh for you.'); },  // delete the whole history
   remove: (id) => { delete state.cart[id]; render(); toast('neutral', 'check', 'Item removed', 'Cart count and total recalculated.'); },  // remove a product from the cart
-  'place-order': () => { tellActivity('bought', Object.keys(state.cart)); state.lastOrder = { count: cartCount(), total: cartTotal() }; state.cart = {}; state.history = []; go('success'); },  // demo order: remember it, empty the cart
+  'place-order': async () => {  // demo order: saved by the store, which takes it out of the stock
+    const items = { ...state.cart };
+    try {
+      state.lastOrder = cmp.pid ? { count: cartCount(), total: cartTotal() } : await shop('POST', 'orders', { user: buyer(), items });  // the comparison test must not use up the stock
+    } catch (err) { go('cart'); return toast('warning', 'warning', 'Not ordered', plain(err.message)); }
+    tellActivity('bought', Object.keys(items)); state.cart = {}; state.history = []; go('success');
+  },
+  kind: (s) => { state.section = s; state.page = 0; state.history = []; go('home'); },  // from the camera: Home with that section
+  section: (s) => { state.section = s === 'all' ? null : s; state.page = 0; render(); },  // Home: show one section
+  page: (d) => { state.page = (state.page || 0) + Number(d); render(); },  // Home: next / previous page
   choose: (addr) => {  // the user pinched their phone in the Bluetooth list
     const d = state.bt.devices.find((x) => x.address === addr.replace(/-/g, ':'));  // the address was written with - instead of :
     if (!d) return;
-    send({ type: 'command', cmd: 'bt_choose', address: d.address, name: d.name, rssi: d.rssi });  // ask the Bluetooth service to sign in with it
+    if (!d.userId && state.route !== 'newAccount') return go('newAccount', { address: addr });  // a phone NOVA has not met: ask for a name first
+    send({ type: 'command', cmd: 'bt_choose', address: d.address, name: d.name, rssi: d.rssi, kind: d.kind, as: d.userId ? undefined : plain(state.newName).trim() });  // ask the Bluetooth service to sign in with it
     toast('action', 'bluetooth', 'Signing in', `Linking ${d.name} over Bluetooth…`);
   },
-  'gaze-start': () => calibrateGaze(),  // start the eye tracking dots
+  fresh: () => go('welcome', { fresh: true }),  // make a new account: no phone signs in by itself
+  notices: (v) => { notices(v === 'on'); render(); toast('neutral', 'check', 'Saved', v === 'on' ? 'NOVA notices what you look at again.' : 'NOVA stopped, and forgot where you looked.'); },
+  'cmp-rate': (key, n) => cmpRateAnswer(key, n),  // comparison test: one answer
+  'cmp-rated': () => cmpRated(),  // comparison test: all three answered
+  begin: () => begin(),  // signed in: the eye dots, then Home
+  guest: () => {  // no phone with Bluetooth: a visit that keeps no history
+    const guest = { type: 'user', state: 'signed_in', userId: 'GUEST', name: 'Guest', device: 'guest' };
+    send(guest); handle(guest);  // tell the services and the page itself
+  },
+  'skip-dots': () => { if (performance.now() - state.dotsAt > 2500) go('home'); },  // not by the hand that is still going down
   'face-enroll': () => { send({ type: 'command', cmd: 'face_enroll' }); toast('action', 'camera', 'Saving your face', 'Look at the camera for a moment…'); },  // save the user's face
   rescan: () => { send({ type: 'command', cmd: 'bt_scan' }); toast('neutral', 'bluetooth', 'Scanning', 'Looking for nearby Bluetooth devices…'); },  // scan Bluetooth again now
   'home-reset': () => { state.history = []; go('home'); },  // Home with an empty back history
@@ -530,6 +553,7 @@ function go(route, params = {}) {
 // Goes back one screen (never back into the sign-in screens).
 function back() {
   state.rotating = null;
+  if (!state.user) { state.history = []; return state.route === 'how' ? undefined : go('how'); }  // nobody is signed in yet
   const signedIn = ['how', 'welcome', 'face', 'signin', 'ready'];  // screens we never go back to
   const prev = state.history.pop();
   if (!prev || signedIn.includes(prev[0])) { if (state.route !== 'home') { state.route = 'home'; state.params = {}; render(); } return; }  // nothing to go back to: Home
@@ -546,7 +570,7 @@ function render() {
   main.innerHTML = SCREENS[state.route].render(state.params);  // the screen's HTML
   if (state.route !== render.last) main.firstElementChild.classList.add('enter');  // animate only real page changes
   render.last = state.route;
-  startOrStopScan();  // YOLO on the camera page only
+  startOrStopScan();  // the product camera on its page only
   syncFace();  // which face features are needed
   syncPhone();  // automatic phone sign-in on the phone screen only
   syncHeat();  // heatmap drawing
@@ -556,7 +580,7 @@ function render() {
   renderHeader();
   // Keep the same item focused across re-renders; otherwise start on the screen's primary action.
   focused = (keep && focusables().find((e) => e.dataset.action === keep))
-    || main.querySelector('.btn.primary, .btn.on-night') || main.querySelector('.pcard') || main.querySelector('[data-focus]');
+    || main.querySelector('.btn.primary, .btn.on-night') || main.querySelector('.pcard, .item') || main.querySelector('[data-focus]');
   setFocus(focused, true);
   renderHeader(); renderGuide();
   drawHands();  // live hand drawings
@@ -584,7 +608,7 @@ function setFocus(el, quiet = false) {
   if (!quiet) renderHeader();
 }
 
-// Moves the highlight to the nearest item in a direction (swipes and arrow keys).
+// Moves the highlight to the nearest item in a direction (swipes and the control object).
 function moveFocus(dir) {
   const items = focusables();
   if (!focused) return setFocus(items[0]);  // nothing highlighted: the first item
@@ -643,7 +667,8 @@ function handle(msg) {
     case 'frame': return onFrame(msg);  // hand position and shape
     case 'gesture': expGesture(msg); return onGesture(msg);  // pinch, fist, swipe, circle
     case 'exp_saved': return expSaved(msg);  // the experiment logger saved a result
-    case 'scan': return onScan(msg);  // YOLO results
+    case 'scan': return onScan(msg);  // what the camera sees
+    case 'catalog': return onCatalog();  // a product was added, changed or sold
     case 'control': return onControl(msg);  // control object in view or not
     case 'control_move': return onControlMove(msg.name);  // control object move
     case 'object_gesture': return onObjectMove(msg);  // a shape drawn with a product
@@ -672,7 +697,12 @@ function handle(msg) {
     case 'user':  // sign-in (Bluetooth, Face ID or guest)
       if (msg.state === 'signed_in') {
         state.user = { ...msg, name: plain(msg.name), device: plain(msg.device) };  // names made safe for the page
-        if (['how', 'welcome', 'face'].includes(state.route)) { state.signinAt = performance.now(); go('signin'); }  // on a sign-in screen: show "Signing you in"
+        state.gender = null; newEyes();
+        state.account = hasAccount() ? shop('GET', `account?user=${encodeURIComponent(state.user.userId)}`).then((a) => {
+          state.gender = a.gender;
+          if (a.gender) { saveTheme(a.gender); renderHeader(); }  // the look this account was made with
+        }, () => {}) : Promise.resolve();
+        if (['how', 'welcome', 'face', 'newAccount'].includes(state.route)) { state.signinAt = performance.now(); go('signin'); }  // on a sign-in screen: show "Signing you in"
         else render();
         readyWhenCameraOn();
       } else if (msg.state === 'signed_out' && state.user) {
@@ -694,10 +724,14 @@ function handle(msg) {
 }
 
 // Moves from "Signing in" to "Session ready" once the camera is on.
+const hasAccount = () => !!state.user && /^U\d+$/.test(state.user.userId);  // signed in with a phone or a face, not as a guest
 function readyWhenCameraOn() {
   // 01B -> 01C: the sign-in screen stays up at least 1.8 s, then moves on once the camera is on.
   if (state.route !== 'signin' || state.camera !== 'on') return;
-  setTimeout(() => state.route === 'signin' && go('ready'), Math.max(0, 1800 - (performance.now() - state.signinAt)));
+  setTimeout(async () => {
+    await state.account;  // whether this account has a gender already
+    if (state.route === 'signin') go(state.gender || (!hasAccount() && state.theme) ? 'ready' : 'style');  // asked once for an account, every time for a guest
+  }, Math.max(0, 1800 - (performance.now() - state.signinAt)));
 }
 
 const cursorEl = document.createElement('div');  // the hand cursor on the page
@@ -753,7 +787,10 @@ function onGesture(msg) {
   if (state.route === 'tryon' && msg.name !== 'pinch') return;  // the hand is wearing the product: a fist or swipe is not meant
   switch (msg.name) {
     case 'pinch':  // run the highlighted button
-      if (focused) run(focused);
+      if (focused) {
+        const r = focused.getBoundingClientRect();
+        run(focused);
+      }
       else toast('neutral', 'point', 'Nothing highlighted', 'Point at an item first, then pinch.');
       break;
     case 'fist': cancel(); break;  // back / cancel
@@ -770,10 +807,12 @@ function onGesture(msg) {
 
 function cancel() {
   // Closed fist: the screen's own cancel action if it has one, otherwise go back.
-  if (state.route === 'gazeCal') return back();  // also stops a calibration in progress
-  if (!state.started) return;  // choosing gender or signing in: nowhere to go back to
+  if (state.route === 'gazeCal') return ACTIONS['skip-dots']();  // also stops a calibration in progress
+  if (!state.user) return back();  // from the phone list or the name back to the first screen
+  if (!state.started) return;  // choosing gender: nowhere to go back to
   if (['how', 'welcome', 'face', 'signin'].includes(state.route)) return;  // sign-in screens: no going back
   if (state.rotating) return setRotating(null);  // turning a 3D model: let go of it
+  if (cmp.rating) return;  // the rating card stays until it is answered
   if (document.querySelector('.overlay')) return closeGuide();  // the guide is open: close it
   const own = document.querySelector('main [data-fist]');  // a button marked as the fist action
   own ? run(own) : back();
@@ -811,7 +850,6 @@ function openGuide() {
     ['fist', 'Closed fist', 'Hold a fist for a moment to go back or cancel.']];
   ov.innerHTML = `<div class="card stack gap-16" style="width:640px;padding:32px">${readout('Gesture guide')}<h2 class="t-title">How to control NOVA</h2>
     ${rows.map(([k, n, t]) => `<div class="gesture-line" style="align-items:flex-start"><span class="tile" style="flex:none">${icon(k)}</span><div><p class="t-label">${n}</p><p class="t-caption">${t}</p></div></div>`).join('')}
-    <p class="t-caption">The keyboard also works: arrow keys move, Enter selects, Esc goes back.</p>
     <div class="grid-2" style="gap:12px">${btn('Feedback states · Pinch', 'pinch', { style: 'secondary', size: 'md', action: 'go:states' })}${btn('Close · Closed fist', 'fist', { size: 'md', action: 'close-guide', fist: true })}</div></div>`;
   document.getElementById('app').appendChild(ov);
   setFocus(focusables()[0]);  // highlight its first button
@@ -822,28 +860,17 @@ function closeGuide() {
   setFocus(focusables()[0]);
 }
 
-// ---------- keyboard fallback; the mouse does nothing in NOVA ----------
-// ---------- keyboard fallback ----------
+// ---------- no mouse and no keyboard: only the hand, the control object and the camera ----------
 // The mouse is switched off completely. Keys: arrows move, Enter selects, Esc / Backspace go back.
 function bindFallback() {
   for (const kind of ['click', 'dblclick', 'auxclick', 'contextmenu', 'mousedown', 'mouseup', 'mouseover', 'pointerdown', 'pointerup', 'wheel']) {  // every kind of mouse event
     window.addEventListener(kind, (e) => { e.stopImmediatePropagation(); e.preventDefault(); }, { capture: true, passive: false });  // catch it first and throw it away
   }
+  // The shopper uses no keyboard either: only the keys of the person running a user test work.
   window.addEventListener('keydown', (e) => {
-    if (cmpKey(e)) return e.preventDefault();  // the comparison test
-    if (expKey(e)) return e.preventDefault();  // the test keys in experiment mode
-    const dir = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down' }[e.key];  // arrow key -> direction
-    if (state.rotating && (dir || 'qer'.includes(keyLetter(e)))) { e.preventDefault(); turnByKey(dir ? e.key : keyLetter(e)); }  // turning a 3D model with keys
-    else if (dir) { e.preventDefault(); moveFocus(dir); }  // move the highlight
-    else if (e.key === 'Enter') { e.preventDefault(); run(focused); }  // select
-    else if (e.key === 'Escape' || e.key === 'Backspace') cancel();  // back
-    else if (keyLetter(e) === 'g' && state.gazeOn) toggleGazeDot();  // show where NOVA thinks you look
-    else if (keyLetter(e) === 's' && ['how', 'welcome', 'face'].includes(state.route)) {
-      // Demo fallback when no phone is available: sign in a guest without Bluetooth.
-      const guest = { type: 'user', state: 'signed_in', userId: 'GUEST', name: 'Guest', device: 'demo sign-in (no phone)', simulated: true };
-      send(guest); handle(guest);  // tell the services and the page itself
-    }
-  });
+    if (cmpKey(e) || expKey(e)) return e.preventDefault();  // the comparison test, the test keys in experiment mode
+    if (!e.ctrlKey && !e.altKey && !e.metaKey && !/^F\d/.test(e.key)) e.preventDefault();  // every other key does nothing
+  }, { capture: true });
 }
 
 // The page is designed at 1440 x 960; scale it to fit the window and centre it.
@@ -867,13 +894,14 @@ function onlyNewestPage() {
 
 // Starts the page: load the icons, set up input, draw the first screen, connect to the hub.
 async function start() {
+  await loadCatalog();  // the products
+  state.gazeOn = localStorage.getItem('nova-notices') !== 'off';  // on, unless this person stopped it
   await Promise.all(ICON_NAMES.map(async (n) => { ICONS[n] = await (await fetch(`assets/icon-${n}.svg`)).text(); }));  // load every icon
   document.body.appendChild(cursorEl);  // add the hand cursor
   fit(); addEventListener('resize', fit);
   bindFallback();
   onlyNewestPage();
   applyTheme();
-  if (state.theme) state.route = 'how';  // the page was only refreshed
   render();
   connect();
 }
