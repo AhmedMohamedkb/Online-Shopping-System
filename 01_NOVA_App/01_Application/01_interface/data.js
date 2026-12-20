@@ -1,4 +1,4 @@
-// The 8 products in the store. Prices (EGP) and details are examples for the prototype: edit them here.
+// The 9 products in the store. Prices (EGP) and details are examples for the prototype: edit them here.
 // `cat` is what the product camera reports (see object_finder.py); here every product is its own kind.
 const PRODUCTS = [
   { id: 'phone', name: 'Phone', price: 14999, summary: 'Big bright screen, great camera',  // id, name, price, one-line summary
@@ -25,6 +25,9 @@ const PRODUCTS = [
   { id: 'cable', name: 'Charger Cable', price: 249, summary: 'Strong USB-C cable',
     overview: 'A strong USB-C cable for charging and moving files.',
     specs: [['Length', '1 metre'], ['Ends', 'USB-C to USB-C'], ['Charging', 'Fast']] },
+  { id: 'tablet', name: 'Tablet', price: 9999, summary: 'Big screen for films and notes',  // the ninth product
+    overview: 'A light tablet for watching films, reading and taking notes.',  // text on the product page
+    specs: [['Screen', '11 inch'], ['Storage', '128 GB'], ['Battery', '10 hours']] },  // [label, value] pairs
 ].map((p) => ({ ...p, cat: p.id, brand: 'NOVA', type: p.name, tagline: p.summary, ill: 'assets/logo-mark.svg' }));  // add the extra fields the screens use
 
 const CATEGORIES = PRODUCTS.map((p) => ({ id: p.id, name: p.name, sub: p.summary, lead: p.summary, ill: p.ill }));  // one category per product

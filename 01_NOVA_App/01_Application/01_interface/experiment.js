@@ -3,8 +3,9 @@
 //   N  start the next task      F  mark the running task failed      K  skip it
 // A task ends by itself when NOVA sees it done, or after 3 minutes. Each result goes to the experiment logger
 // (experiment_logger.py), which saves it in 04_data/experiments/results.csv and answers exp_saved. Until it answers,
+// the row is kept in this browser and sent again.
 // the row is kept in this browser and sent again. Protocol: 03_Documentation/07_Experiments/Experiment_Protocol.md.
-const EXP_TASKS = [  // [name in the results, what the participant is asked, function that says if it is done]
+const EXP_TASKS = [  // [name in the results, what the participant is asked, done?]  // [name in the results, what the participant is asked, function that says if it is done]
   ['T1 Sign in', 'Choose a style, then sign in with the lab phone.', () => !!state.user],
   ['T2 Open the headphones', 'Find the Headphones and open them.', () => state.route === 'product' && state.params.id === 'headphones'],
   ['T3 Turn the 3D model', 'Turn the 3D Headphones around with your hand.', () => !!state.rotating],

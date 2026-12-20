@@ -8,11 +8,11 @@ header { padding-top: 18px; }
 .guide-key p { font: 500 17px/22px var(--text); }
 .btn.lg { height: 64px; font-size: 19px; }
 
-/* Home: 4 x 2 grid of product cards */
-.shop { display: grid; grid-template-columns: repeat(4, 1fr); grid-auto-rows: 305px; gap: 20px; }
-.item { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding: 10px 16px 18px; border-radius: var(--r-xl); background: var(--raised); border: 1px solid var(--border); box-shadow: var(--lift); text-align: center; }  /* one product card */
-.item canvas { width: 100%; flex: 1; min-height: 0; }  /* the 3D model fills the card */
-.item b { font: 700 24px/30px var(--display); } .item span { font: 600 17px/24px var(--text); color: var(--action); }  /* name and price */
+/* Home: 3 x 3 grid of product cards (9 products) */
+.shop { display: grid; grid-template-columns: repeat(3, 1fr); grid-auto-rows: 212px; gap: 16px; }
+.item { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding: 8px 14px 12px; border-radius: var(--r-xl); background: var(--raised); border: 1px solid var(--border); box-shadow: var(--lift); text-align: center; }  /* one product card */
+.item canvas { width: 100%; flex: 1; min-height: 0; } .item:has(i) canvas { margin-top: 32px; }  /* the 3D model fills the card, lower when a reason label sits on top */
+.item b { font: 700 20px/25px var(--display); } .item span { font: 600 16px/20px var(--text); color: var(--action); }  /* name and price */
 .item.is-focused { background: var(--action-subtle); transform: scale(1.02); }  /* highlighted card */
 
 /* Product page: big 3D view on the left, details on the right */
@@ -37,6 +37,9 @@ header { padding-top: 18px; }
 .cart-page { grid-template-columns: 1fr 420px; gap: 32px; }
 .line { display: flex; align-items: center; gap: 18px; height: 78px; padding: 0 24px 0 12px; border-radius: var(--r-lg); background: var(--raised); border: 1px solid var(--border); }  /* one product line */
 .line canvas { width: 84px; height: 72px; } .line > b { flex: 1; font: 600 20px/26px var(--text); } .line strong { width: 32px; text-align: center; font-size: 20px; } .line em { width: 150px; text-align: right; font: 700 20px/26px var(--display); color: var(--action); }  /* model, name, quantity, price */
+/* more than 8 products in the cart or the history: smaller rows, so all 9 fit */
+.stack:has(> .line:nth-of-type(9)) { gap: 6px; } .stack:has(> .line:nth-of-type(9)) .line { height: 64px; } .stack:has(> .line:nth-of-type(9)) .line canvas { height: 58px; }
+.stack:has(> .line:nth-of-type(9)) .btn, .stack:has(> .line:nth-of-type(9)) .step-btn { height: 50px; line-height: 50px; }  /* smaller buttons in those rows */
 .step-btn { width: 52px; height: 52px; border-radius: 50%; background: var(--sunken); text-align: center; font: 600 26px/52px var(--text); }  /* round − / + buttons */
 
 /* Style cards and the camera page */
@@ -62,7 +65,7 @@ body.calibrating #app { visibility: hidden; }  /* only the dot is shown during c
 .gaze-dot { position: fixed; z-index: 999; width: 44px; height: 44px; margin: -22px; border-radius: 50%; border: 3px solid var(--warning, #f5a524); pointer-events: none; transition: left .1s linear, top .1s linear; }  /* key G: where NOVA thinks you look */
 .item.gazed { outline: 3px solid color-mix(in srgb, var(--action) 45%, transparent); outline-offset: 6px; }  /* soft ring on the card looked at */
 .heat-canvas { position: fixed; inset: 0; z-index: 50; pointer-events: none; }  /* the heatmap drawing */
-.heat-title { display: flex; align-items: center; justify-content: space-between; gap: 24px; } .heat-title .sheet-lead { text-align: left; }
+.heat-title { display: flex; align-items: center; justify-content: space-between; gap: 24px; } .heat-title .sheet-lead { text-align: left; } .heat-title + .shop { grid-auto-rows: 200px; }  /* heatmap title; slightly shorter cards under it */
 .nav-item.is-focused { background: var(--action-subtle); color: var(--action); transform: scale(1.05); }  /* highlighted menu button */
 
 /* AR try-on */
@@ -81,5 +84,6 @@ body.calibrating #app { visibility: hidden; }  /* only the dot is shown during c
 .cmp-card { display: flex; flex-direction: column; gap: 22px; width: min(760px, 92vw); padding: 36px 40px; border-radius: 28px; background: var(--raised); color: var(--content); font: 400 17px/24px var(--text); }
 .cmp-card h1 { font: 700 32px/38px var(--display); } .cmp-q { display: flex; flex-direction: column; gap: 10px; } .cmp-q span { display: flex; gap: 10px; }
 .cmp-q button { flex: 1; height: 52px; border-radius: 14px; background: var(--sunken); text-align: center; font: 600 19px/52px var(--text); } .cmp-q button.on { background: var(--action); color: var(--on-action); }  /* rating buttons 1-7 */
+.cmp-q { opacity: .6; } .cmp-q.now, .cmp-q:has(.on) { opacity: 1; } .cmp-q.now button { box-shadow: inset 0 0 0 2px var(--action); }  /* faint until answered; the question to answer now has outlined buttons */
 .cmp-go { height: 58px; border-radius: 999px; background: var(--action); color: var(--on-action); text-align: center; font: 600 18px/58px var(--text); } .cmp-go:disabled { opacity: .35; }  /* Continue */
 .cmp-panel { left: 12px; right: 12px; transform: none; max-width: none; white-space: normal; line-height: 1.4; border-radius: 22px; } .cmp-panel > span:nth-child(2) { flex: 1; white-space: normal; overflow: visible; }  /* the comparison test panel is wider */

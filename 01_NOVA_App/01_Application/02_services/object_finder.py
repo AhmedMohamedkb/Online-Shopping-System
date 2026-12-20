@@ -25,10 +25,11 @@ from gestures import StrokeDetector  # DollarPy strokes, reused for the product'
 # Open Images class number -> (name shown, store category)
 CLASS_IDS = {339: ("Phone", "phone"), 526: ("Phone", "phone"), 304: ("Laptop", "laptop"), 129: ("Mouse", "mouse"),
              577: ("Watch", "watch"), 527: ("TV", "tv"), 128: ("TV", "tv"),  # 128 is "Computer monitor"
-             244: ("Headphones", "headphones"), 405: ("Charger head", "charger")}  # 405 is "Power plugs and sockets"
+             244: ("Headphones", "headphones"), 516: ("Tablet", "tablet"), 405: ("Charger head", "charger")}  # 516 is "Tablet computer", 405 is "Power plugs and sockets"
 # YOLO itself does not know charger cables: teach them with 4_TEACH_PRODUCTS.bat.
 LABELS = {"phone": "Phone", "laptop": "Laptop", "mouse": "Mouse", "watch": "Watch", "tv": "TV",  # name shown for each category
-          "headphones": "Headphones", "charger": "Charger head", "cable": "Charger cable"}
+          "headphones": "Headphones", "charger": "Charger head", "cable": "Charger cable",
+          "tablet": "Tablet"}  # name shown for the tablet
 MIN_SCORE = 0.20  # low, because AGREE filters out one-off mistakes
 CLEAR = 0.45      # YOLO must be this sure of a product nobody taught
 AGREE, WINDOW = 3, 5  # a category counts once it is seen in 3 of the last 5 pictures

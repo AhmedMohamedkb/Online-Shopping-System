@@ -205,7 +205,18 @@ const Nova3D = (() => {
     return m.done();
   }
 
-  const BUILD = { phone, laptop, mouse, watch, tv, charger, cable, headphones: () => headphones({ body: '#2d2a45', accent: '#a190ff', cup: 0.42 }) };  // product id -> model builder
+  // A tablet: like the phone, but wide and landscape.
+  function tablet() {
+    const m = new Mesh(), B = hex('#8a8ea8'), K = hex('#101018');  // silver body and black
+    m.blob([0, 0, 0], [1.1, 0.78, 0.04], 0.09, B, 0, 26);  // thin wide body
+    m.surf(20, 16, (u, v) => [-1.05 + 2.1 * u, -0.73 + 1.46 * v, 0.043], K, 0.2);  // black glass
+    m.surf(24, 18, (u, v) => [-0.98 + 1.96 * u, -0.66 + 1.32 * v, 0.046], SCREEN, 0.9);  // screen
+    pin(m, [0, 0.695, 0.044], 0.018, 0.004, hex('#3a3d55'));  // front camera
+    for (let i = 0; i < 5; i++) m.blob([-0.4 + i * 0.2, -0.54, 0.05], [0.065, 0.065, 0.008], 0.35, hex(['#4bde9f', '#ffb238', '#ffffff', '#ff6fb5', '#5ec8ff'][i]), 0.8, 10);  // 5 app icons
+    return m.done();
+  }
+
+  const BUILD = { phone, laptop, mouse, watch, tv, charger, cable, tablet, headphones: () => headphones({ body: '#2d2a45', accent: '#a190ff', cup: 0.42 }) };
   const FLAT = new Set(['mouse']);  // seen from above at the start
 
   // ---------- drawing ----------
@@ -310,22 +321,6 @@ const Nova3D = (() => {
     }
     requestAnimationFrame(frame);  // again next refresh
   }
-
-  // Mouse or touch: drag turns, Shift + drag (or the right button) rolls, the wheel zooms.
-  let drag = null;  // the drag in progress
-  addEventListener('pointerdown', (e) => {  // start dragging on the 3D viewer
-    const v = e.target.closest && e.target.closest('.viewer');
-    if (v) { drag = { key: v.dataset.model, x: e.clientX, y: e.clientY, roll: e.button === 2 }; e.preventDefault(); }
-  });
-  addEventListener('pointermove', (e) => {  // turn while dragging
-    if (!drag) return;
-    const dx = (e.clientX - drag.x) / 120, dy = (e.clientY - drag.y) / 120;  // movement -> angle
-    drag.x = e.clientX; drag.y = e.clientY;
-    drag.roll || e.shiftKey ? rotate(drag.key, 0, 0, -dx) : rotate(drag.key, dx, dy);
-  });
-  addEventListener('pointerup', () => { drag = null; });  // stop dragging
-  addEventListener('contextmenu', (e) => { if (e.target.closest('.viewer')) e.preventDefault(); });  // no right-click menu on the viewer
-  addEventListener('wheel', (e) => { const v = e.target.closest && e.target.closest('.viewer'); if (v) { e.preventDefault(); zoom(v.dataset.model, e.deltaY < 0 ? 1.08 : 0.93); } }, { passive: false });  // wheel zooms
 
   let ok = false;  // whether 3D works
   try { ok = init(); } catch (err) { console.error('3D is not available:', err); }

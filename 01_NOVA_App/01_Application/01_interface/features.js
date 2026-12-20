@@ -23,7 +23,7 @@ function updateViewer() {  // update the 3D viewer's look and hint text
   if (!v) return;
   v.classList.toggle('turning', !!state.rotating);
   v.querySelector('.viewer-hint > span:last-child').textContent = state.rotating  // the hint changes while turning
-    ? 'Keep pinching and move your hand · open your fingers to let go' : 'Pinch and hold to turn it · or drag with the mouse';
+    ? 'Keep pinching and move your hand · open your fingers to let go' : 'Pinch and hold to turn it';  // while turning / before
 }
 function rotateByHand(msg) {  // called with every frame message while a model is held
   // Pinched fingers hold the model: moving the hand turns it, twisting the hand rolls it. Opening the fingers lets go.

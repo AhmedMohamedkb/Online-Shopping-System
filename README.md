@@ -35,7 +35,7 @@ HCI course project (CS484, Fall 2026), plus an AR viewer built in Unity.
 ├─ 04_Application_Design_and_HCI_Principles/
 ├─ 05_App_Design_Screens/         21 screens of the app, named by page (01_Choose_Style … 21_Gaze_Heatmap)
 ├─ 06_Project_Report/             the project report (.docx + .pdf)
-├─ 07_Experiments/                protocol, consent form, questionnaire, results sheet
+├─ 07_Experiments/                comparison test guide, consent form, experiment with 5 users
 ├─ 08_Heuristic_Evaluation/
 ├─ 09_Final_Paper/                the final paper and its Turnitin similarity report
 └─ 10_Presentation/               the presentation slides (.pptx: download to view, GitHub cannot preview it)
@@ -63,7 +63,7 @@ Close the window to stop everything.
 - `1_START_NOVA.bat --preview` shows the camera with the hand skeleton (nothing is recorded).
 - `1_START_NOVA.bat --camera 1` uses another camera.
 - No phone? Press **S** on the Welcome screen to sign in as a guest.
-- Mouse and keyboard also work: arrow keys, Enter, Esc.
+- The mouse is switched off; the keyboard works as a fallback: arrow keys, Enter, Esc.
 
 Session flow: choose **girl, boy or neutral**, then **With my phone** or **With my face**. With the phone, open its
 Bluetooth settings so it is visible, point at it in the list and pinch. It is saved to `04_data/users.json`, and next
@@ -99,9 +99,9 @@ Only a pinch ever confirms. Highlighting, camera detection, gaze and expressions
   Only 128 numbers are saved in `04_data/faces.json`, never a picture. A smile lights up **Add to cart**, a frown offers other products.
 - **Gaze heatmap:** a 9-dot calibration, then the product you look at is ringed and moves up on Home.
   "My history" → "See where you looked" shows the heatmap.
-- **Comparison test + ANOVA:** key **C** compares hand, control object and mouse. Then run **`6_ANOVA_RESULTS.bat`**.
+- **Comparison test + ANOVA:** key **C** compares the hand with the control object. Then run **`6_ANOVA_RESULTS.bat`**.
   Guide: `03_Documentation/07_Experiments/Comparison_Test.md`.
-- **9-task user experiment:** key **X** on the store page. Protocol: `03_Documentation/07_Experiments/Experiment_Protocol.md`.
+- **9-task user experiment:** key **X** on the store page. See `03_Documentation/07_Experiments/`.
   Results go to `04_data/experiments/results.csv`.
 
 ## Where each rubric item lives
@@ -189,6 +189,8 @@ browse card (left / right arrows change the product). Drag with the mouse to tur
    - In Unity: *Help > Vuforia Engine > Show Developer Agreement > Accept*.
    - The target database (`Assets/StreamingAssets/Vuforia/NOVA.xml` + `.dat`) is already made. To rebuild it, add
      every picture in `Targets/cards/` in the Target Manager, named after its file, and download it for Unity.
+   - A new card needs no upload: put its picture, named after the product id (for example `tablet.png`), in
+     `Assets/StreamingAssets/Cards/`. The viewer makes a target from it when it starts.
 2. Double-click **`02_NOVA_AR_Unity/START_AR.bat`**, or add the folder in Unity Hub (Unity 6000.5.2f1).
    The scene `Assets/Scenes/NovaAR.unity` is built the first time (menu *NOVA > Rebuild AR scene*).
 3. Press **Play** and show a card to the webcam, 30–40 cm away, flat and well lit.

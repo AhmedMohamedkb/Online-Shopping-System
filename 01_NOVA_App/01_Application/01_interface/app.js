@@ -811,7 +811,7 @@ function openGuide() {
     ['fist', 'Closed fist', 'Hold a fist for a moment to go back or cancel.']];
   ov.innerHTML = `<div class="card stack gap-16" style="width:640px;padding:32px">${readout('Gesture guide')}<h2 class="t-title">How to control NOVA</h2>
     ${rows.map(([k, n, t]) => `<div class="gesture-line" style="align-items:flex-start"><span class="tile" style="flex:none">${icon(k)}</span><div><p class="t-label">${n}</p><p class="t-caption">${t}</p></div></div>`).join('')}
-    <p class="t-caption">Keyboard and mouse also work: arrow keys move focus, Enter selects, Esc goes back.</p>
+    <p class="t-caption">The keyboard also works: arrow keys move, Enter selects, Esc goes back.</p>
     <div class="grid-2" style="gap:12px">${btn('Feedback states · Pinch', 'pinch', { style: 'secondary', size: 'md', action: 'go:states' })}${btn('Close · Closed fist', 'fist', { size: 'md', action: 'close-guide', fist: true })}</div></div>`;
   document.getElementById('app').appendChild(ov);
   setFocus(focusables()[0]);  // highlight its first button
@@ -822,15 +822,13 @@ function closeGuide() {
   setFocus(focusables()[0]);
 }
 
-// ---------- mouse and keyboard fallback ----------
-// Mouse: click = pinch, hover = point. Keys: arrows move, Enter selects, Esc / Backspace go back.
+// ---------- keyboard fallback; the mouse does nothing in NOVA ----------
+// ---------- keyboard fallback ----------
+// The mouse is switched off completely. Keys: arrows move, Enter selects, Esc / Backspace go back.
 function bindFallback() {
-  const app = document.getElementById('app');
-  app.addEventListener('click', (e) => {  // a click runs the button's action
-    const el = e.target.closest('[data-action]');
-    if (el && !el.closest('.viewer')) { if (el.closest('.overlay') && el.dataset.action !== 'close-guide') closeGuide(); setFocus(el); run(el); }  // the 3D viewer is dragged, not clicked
-  });
-  app.addEventListener('mouseover', (e) => { const el = e.target.closest('[data-focus]'); if (el) setFocus(el); });  // hover highlights
+  for (const kind of ['click', 'dblclick', 'auxclick', 'contextmenu', 'mousedown', 'mouseup', 'mouseover', 'pointerdown', 'pointerup', 'wheel']) {  // every kind of mouse event
+    window.addEventListener(kind, (e) => { e.stopImmediatePropagation(); e.preventDefault(); }, { capture: true, passive: false });  // catch it first and throw it away
+  }
   window.addEventListener('keydown', (e) => {
     if (cmpKey(e)) return e.preventDefault();  // the comparison test
     if (expKey(e)) return e.preventDefault();  // the test keys in experiment mode

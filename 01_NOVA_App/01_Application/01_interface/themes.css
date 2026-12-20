@@ -51,7 +51,6 @@ canvas.p3d { display: block; }
 /* Product page */
 .pdp { display: grid; grid-template-columns: 620px 1fr; gap: 28px; }
 .viewer { position: relative; height: 520px; border-radius: var(--r-xl); background: var(--stage); border: 1px solid var(--border); overflow: hidden; cursor: grab; touch-action: none; user-select: none; }  /* the big 3D view */
-.viewer:active { cursor: grabbing; }
 .viewer.turning { box-shadow: 0 0 0 4px var(--flare), var(--lift) !important; }  /* amber ring while the hand holds the model */
 .viewer .floor { position: absolute; left: 24%; right: 24%; bottom: 70px; height: 30px; border-radius: 50%; background: radial-gradient(closest-side, rgba(0, 0, 0, .24), transparent); }  /* shadow under the model */
 .viewer-tag { position: absolute; left: 22px; top: 20px; }

@@ -1,12 +1,12 @@
-"""ANOVA for the comparison test: hand, control object and mouse (Phase IV: results of the experiments with ANOVA).
+"""ANOVA for the comparison test: hand and control object (Phase IV: results of the experiments with ANOVA).
 
-Every participant used all three techniques, so this is a one-way REPEATED MEASURES ANOVA (within subjects), with the
-Greenhouse-Geisser correction, partial eta squared, and Holm-corrected paired t-tests to see which techniques differ.
+Every participant used both techniques, so this is a one-way REPEATED MEASURES ANOVA (within subjects) with partial eta
+squared. With two techniques it gives the same p as a paired t-test.
 
     6_ANOVA_RESULTS.bat      reads 04_data/experiments/comparison.csv and ratings.csv (made by the comparison test, key C)
                            writes 04_data/experiments/ANOVA_Results.html (opens in the browser; Word opens it too)
 
-It only uses participants who finished all three techniques, and it never fills in missing numbers.
+It only uses participants who finished both techniques, and it never fills in missing numbers.
 Self-test: python anova_results.py --test
 """
 import base64  # puts the chart pictures inside the HTML file
@@ -22,15 +22,15 @@ from pathlib import Path  # folder paths
 import numpy as np  # math on arrays
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "02_services"))  # use NOVA's paths from 02_services
-from paths import DATA  # the data folder
+from paths import DATA  # noqa: E402  # the data folder
 
 FOLDER = DATA / "experiments"  # where the results are
-TECHNIQUES = ("hand", "object", "mouse")  # the three techniques, in table order
-NAMES = {"hand": "Hand gestures", "object": "Control object", "mouse": "Mouse"}  # names shown in the report
-COLORS = {"hand": "#4c2ee0", "object": "#1f9d55", "mouse": "#8a8fa3"}  # bar colors
+TECHNIQUES = ("hand", "object")  # the two techniques, in table order
+NAMES = {"hand": "Hand gestures", "object": "Control object"}  # names shown in the report
+COLORS = {"hand": "#4c2ee0", "object": "#1f9d55"}
 TASKS = 3  # tasks per technique
 WANTED = 5  # participants the brief asks for
-MEASURES = {  # key: (title, unit, which is better, what it is)
+MEASURES = {  # key: (title, unit, better, what it is)  # key: (title, unit, which is better, what it is)
     "seconds": ("Time per task", "seconds", "lower", "mean of the three tasks; a failed or timed-out task counts as 90 s"),
     "wrong": ("Wrong actions", "per participant", "lower", "times a page was opened that the task did not need"),
     "satisfaction": ("User satisfaction", "1 to 7", "higher", "“I was satisfied with using the store this way.”"),
@@ -112,7 +112,7 @@ def pairs(data):
 
 # ---------- data ----------
 def read(folder):
-    """({participant: {measure: [hand, object, mouse]}}, [messages about what was left out])"""
+    """({participant: {measure: [hand, object]}}, [messages about what was left out])"""
     def rows(name):
         """The rows of one CSV file ([] if it does not exist)."""
         path = folder / name
@@ -126,7 +126,7 @@ def read(folder):
     for who, session in sorted(tasks):
         done, answers = tasks[who, session], ratings.get((who, session), {})
         if len(done) < TASKS * len(TECHNIQUES) or len(answers) < len(TECHNIQUES):  # not finished: leave out
-            notes.append(f"{who} ({session}): not complete ({len(done)} of {TASKS * len(TECHNIQUES)} tasks, {len(answers)} of 3 ratings), left out")
+            notes.append(f"{who} ({session}): not complete ({len(done)} of {TASKS * len(TECHNIQUES)} tasks, {len(answers)} of {len(TECHNIQUES)} ratings), left out")
             continue
         if who in people:
             notes.append(f"{who} did the test more than once: the last complete session counts")
@@ -159,10 +159,6 @@ def in_words(key, data, result, tests):
         text = f"There was no significant difference between the techniques in {title.lower()}, {stat}. With this few participants, that does not prove they are equal."
     else:  # significant
         text = f"The technique had a significant effect on {title.lower()}, {stat}. {NAMES[TECHNIQUES[best]]} had the best mean ({means[best]:.2f})."
-        real = [f"{NAMES[TECHNIQUES[i]].lower()} and {NAMES[TECHNIQUES[j]].lower()} ({p_text(p)})" for i, j, _, t, p in tests if t is not None and p < .05]
-        text += f" Holm-corrected paired t-tests show a difference between {'; '.join(real)}." if real else " No single pair differs significantly after the Holm correction."
-    if result["p"] < .05 <= result["p_gg"]:  # significant only without the correction
-        text += f" Note: after the Greenhouse-Geisser correction it is no longer significant ({p_text(result['p_gg'])})."
     return text
 
 
@@ -177,7 +173,7 @@ def chart(key, data):
         ax.bar(i, data[:, i].mean(), width=.6, color=COLORS[t], alpha=.85,  # the mean bar
                yerr=data[:, i].std(ddof=1) / math.sqrt(len(data)), capsize=5, ecolor="#333333")  # standard error
         ax.plot(np.full(len(data), i) + np.linspace(-.12, .12, len(data)), data[:, i], "o", ms=4, color="#222222", alpha=.55)  # each participant
-    ax.set_xticks(range(3), [NAMES[t] for t in TECHNIQUES])
+    ax.set_xticks(range(len(TECHNIQUES)), [NAMES[t] for t in TECHNIQUES])  # one label under each bar
     ax.set_ylabel(f"{MEASURES[key][0]} ({MEASURES[key][1]})")
     ax.set_ylim(0, 7.4 if MEASURES[key][1] == "1 to 7" else None)  # ratings go up to 7
     ax.spines[["top", "right"]].set_visible(False)  # cleaner look
@@ -191,8 +187,8 @@ def chart(key, data):
 def report(people, notes):
     """The whole HTML report."""
     who, n = sorted(people), len(people)
-    out = [f"<h1>NOVA: results of the comparison test</h1><p>Three interaction techniques: hand gestures, the control object and the mouse. "
-           f"<b>{n} participants</b>, each using all three (order rotated). One-way repeated measures ANOVA, significance level .05. "
+    out = [f"<h1>NOVA: results of the comparison test</h1><p>Two interaction techniques: hand gestures and the control object. "
+           f"<b>{n} participants</b>, each using both (the order changes from person to person). One-way repeated measures ANOVA, significance level .05. "
            "Error bars show the standard error; dots are participants.</p>"]
     if n < WANTED:  # warn while there are too few people
         out.append(f"<p class=warn><b>Not enough yet:</b> {n} of {WANTED} participants. These numbers will still change; do not report them.</p>")
@@ -208,17 +204,17 @@ def report(people, notes):
                    + "".join(f"<td>{v:.2f}</td>" for v in a.std(0, ddof=1)) + "</tr></table>")
         if result:  # the ANOVA table
             r = result
-            out.append(f"<table><tr><th>Source</th><th>SS</th><th>df</th><th>MS</th><th>F</th><th>p</th><th>p (Greenhouse-Geisser)</th><th>partial η²</th></tr>"
-                       f"<tr><td>Technique</td><td>{r['ss_tech']:.3f}</td><td>{r['df1']}</td><td>{r['ms_tech']:.3f}</td><td>{r['F']:.3f}</td><td>{small(r['p'])}</td><td>{small(r['p_gg'])} (ε = {r['eps']:.2f})</td><td>{r['eta']:.3f}</td></tr>"
-                       f"<tr><td>Participants</td><td>{r['ss_person']:.3f}</td><td>{n - 1}</td><td>{r['ss_person'] / (n - 1):.3f}</td><td></td><td></td><td></td><td></td></tr>"
-                       f"<tr><td>Error</td><td>{r['ss_error']:.3f}</td><td>{r['df2']}</td><td>{r['ms_error']:.3f}</td><td></td><td></td><td></td><td></td></tr></table>")
-            out.append("<table><tr><th>Pair</th><th>Mean difference</th><th>t</th><th>p (Holm)</th></tr>" + "".join(  # the pair tests table
+            out.append(f"<table><tr><th>Source</th><th>SS</th><th>df</th><th>MS</th><th>F</th><th>p</th><th>partial η²</th></tr>"  # header row
+                       f"<tr><td>Technique</td><td>{r['ss_tech']:.3f}</td><td>{r['df1']}</td><td>{r['ms_tech']:.3f}</td><td>{r['F']:.3f}</td><td>{small(r['p'])}</td><td>{r['eta']:.3f}</td></tr>"
+                       f"<tr><td>Participants</td><td>{r['ss_person']:.3f}</td><td>{n - 1}</td><td>{r['ss_person'] / (n - 1):.3f}</td><td></td><td></td><td></td></tr>"
+                       f"<tr><td>Error</td><td>{r['ss_error']:.3f}</td><td>{r['df2']}</td><td>{r['ms_error']:.3f}</td><td></td><td></td><td></td></tr></table>")
+            out.append("<table><tr><th>Paired t-test</th><th>Mean difference</th><th>t</th><th>p</th></tr>" + "".join(  # the paired t-test table (same p as the ANOVA with two techniques)
                 f"<tr><td>{NAMES[TECHNIQUES[i]]} − {NAMES[TECHNIQUES[j]]}</td><td>{d:.2f}</td><td>{'–' if t is None else f'{t:.2f}'}</td><td>{'–' if t is None else small(p)}</td></tr>"
                 for i, j, d, t, p in tests) + "</table>")
     if notes:  # who was left out
         out.append("<h2>Left out</h2><ul>" + "".join(f"<li>{html.escape(x)}</li>" for x in notes) + "</ul>")
     out.append("<h2>To keep in mind</h2><p>With 5 participants only large differences become significant. Ratings from 1 to 7 are treated as "
-               "numbers, as is usual in HCI studies. Everybody already knows the mouse but used the hand and the object for the first time.</p>")
+               "numbers, as is usual in HCI studies.</p>")
     style = ("body{font:15px/1.5 Calibri,Arial,sans-serif;max-width:820px;margin:32px auto;padding:0 16px;color:#1c1a2b}h2{margin-top:38px}"  # page style
              "table{border-collapse:collapse;margin:12px 0}td,th{border:1px solid #ccc;padding:5px 10px;text-align:left}th{background:#f0eefb}"
              ".sum td{font-weight:bold}.warn{background:#fff0d6;padding:10px 14px}.words{background:#f4f3f9;padding:10px 14px}img{max-width:100%}")

@@ -1,11 +1,11 @@
 """Experiment logger: saves the results of the user tests.
 
 The page runs the test (experiment mode, keys X / N / F / K, see 03_Documentation/07_Experiments) and sends one
-`exp_task` message per task with its result, time and gesture counts. This service adds each one to
+`exp_task` message per task with its result, time and gesture counts. This service appends each one to
 04_data/experiments/results.csv (open it in Excel and paste it into the results sheet) and to <participant>.jsonl,
 then answers `exp_saved` so the person running the test sees that the row is saved.
 
-The comparison test (key C, compare.js: hand, control object and mouse) sends `cmp_task` and `cmp_rating`, saved in
+The comparison test (key C, compare.js: hand and control object) sends `cmp_task` and `cmp_rating`, saved in
 comparison.csv and ratings.csv; 03_tools/anova_results.py calculates the results from them.
 
 Only participant codes (P01, P02, ...) are stored, never names. The folder is kept out of git.
@@ -27,8 +27,8 @@ FOLDER = DATA / "experiments"  # where the result files are saved
 FIELDS = ["participant", "session", "task_no", "task", "result", "seconds", "errors", "gestures", "pinches",  # columns of results.csv
           "pinch_nothing", "fists", "swipes", "circles", "unrecognized", "signin", "gaze_error", "ended_at"]
 RESULTS = ("success", "failed", "skipped", "timeout")  # allowed task results
-TECHNIQUES = ("hand", "object", "mouse")  # the three techniques of the comparison test
-TABLES = {  # message type -> (file name, columns)
+TECHNIQUES = ("hand", "object")  # the two techniques of the comparison test
+TABLES = {  # message type -> (file, columns)  # message type -> (file name, columns)
     "exp_task": ("results.csv", FIELDS),
     "cmp_task": ("comparison.csv", ["participant", "session", "technique", "block", "task_no", "task", "result", "seconds",
                                     "wrong", "actions", "unrecognized", "ended_at"]),
@@ -128,8 +128,8 @@ def _self_test():
         done = len(sent)
         cmp = {"type": "cmp_task", "participant": "P01", "session": "s1", "technique": "object", "task": "C1", "result": "success", "seconds": 3.2, "wrong": 0}
         log.on_message(cmp)
-        log.on_message({**cmp, "technique": "voice"})  # not one of the three: refused
-        log.on_message({"type": "cmp_rating", "participant": "P01", "session": "s1", "technique": "hand", "satisfaction": 5, "engagement": 6, "usability": 9})  # 9 of 7: refused
+        log.on_message({**cmp, "technique": "voice"})  # not one of the two: refused  # not one of the three: refused
+        log.on_message({"type": "cmp_rating", "participant": "P01", "session": "s1", "technique": "hand", "satisfaction": 5, "engagement": 6, "usability": 9})  # 9 of 7  # 9 of 7: refused
         log.on_message({"type": "cmp_rating", "participant": "P01", "session": "s1", "technique": "hand", "satisfaction": 5, "engagement": 6, "usability": 7})
         assert [m["ok"] for m in sent[done:]] == [True, False, False, True]
         assert len(list(csv.DictReader(open(Path(tmp) / "comparison.csv", encoding="utf-8-sig")))) == 1

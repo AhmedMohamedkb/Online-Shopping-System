@@ -102,6 +102,7 @@ public class NovaARViewer : MonoBehaviour
     {
         if (mode == Mode.AR) return;  // only once
         mode = Mode.AR;
+        var known = new HashSet<string>();  // names already loaded from a database
         foreach (var (db, name) in DatabaseTargets())  // every target in every database
         {
             ObserverBehaviour target = null;
@@ -112,20 +113,44 @@ public class NovaARViewer : MonoBehaviour
                 catch (Exception e) { error += "\n  " + path + ": " + e.Message; }
             }
             if (target == null) { Debug.LogWarning("NOVA AR: could not load target " + name + error); continue; }
-
-            int product = NovaProducts.IndexOf(name);  // a product card if named after a product
-            var rig = BuildRig(product >= 0 ? product : browseIndex, product >= 0);
-            float w = 0.3f, h = 0.21f;  // card size if Vuforia does not say
-            if (target is ImageTargetBehaviour image) { var size = image.GetSize(); w = size.x; h = size.y; }
-            Place(rig, target.transform, Mathf.Min(w, h));  // stand the product on the card
-            rig.anchor.gameObject.SetActive(false);          // hidden until the card is seen
-            rigOf[target] = rig;
-            target.OnTargetStatusChanged += OnTargetStatusChanged;  // be told when the card is seen or lost
-            Debug.Log("NOVA AR: loaded target " + name + (product >= 0 ? " (" + NovaProducts.All[product].Name + " card)" : " (browse card)"));
+            known.Add(name);  // remember it, so the same card is not added twice
+            AddTarget(target, name);  // put a product on it
         }
+        // Cards that are not in the database: Vuforia makes a target from the picture itself, so no upload is needed.
+        string cards = Path.Combine(Application.streamingAssetsPath, "Cards");  // Assets/StreamingAssets/Cards
+        if (Directory.Exists(cards))
+            foreach (var file in Directory.GetFiles(cards, "*.png"))  // every card picture there
+            {
+                string name = Path.GetFileNameWithoutExtension(file);  // the file name is the product id, e.g. tablet
+                if (known.Contains(name)) continue;  // already loaded from the database
+                try
+                {
+                    var png = new Texture2D(2, 2);  // size changes when the picture loads
+                    png.LoadImage(File.ReadAllBytes(file));  // read the PNG
+                    var picture = new Texture2D(png.width, png.height, TextureFormat.RGB24, false);   // a format Vuforia accepts
+                    picture.SetPixels32(png.GetPixels32());  // copy the pixels into it
+                    picture.Apply();
+                    AddTarget(VuforiaBehaviour.Instance.ObserverFactory.CreateImageTarget(picture, 0.3f, name), name);  // a 0.3 m wide target made at runtime
+                }
+                catch (Exception e) { Debug.LogWarning("NOVA AR: could not make a target from " + name + ".png: " + e.Message); }  // skip a picture that fails
+            }
         status = rigOf.Count > 0
             ? "Point the camera at a NOVA card."
             : "No target database could be loaded. Make one in Vuforia's Target Manager (see README.md in the project folder).";
+    }
+
+    // Puts a product on a card target (from the database or made from a picture).
+    void AddTarget(ObserverBehaviour target, string name)
+    {
+        int product = NovaProducts.IndexOf(name);  // a product card if named after a product
+        var rig = BuildRig(product >= 0 ? product : browseIndex, product >= 0);
+        float w = 0.3f, h = 0.21f;  // card size if Vuforia does not say
+        if (target is ImageTargetBehaviour image) { var size = image.GetSize(); w = size.x; h = size.y; }
+        Place(rig, target.transform, Mathf.Min(w, h));  // stand the product on the card
+        rig.anchor.gameObject.SetActive(false);  // hidden until the card is seen
+        rigOf[target] = rig;
+        target.OnTargetStatusChanged += OnTargetStatusChanged;  // be told when the card is seen or lost
+        Debug.Log("NOVA AR: loaded target " + name + (product >= 0 ? " (" + NovaProducts.All[product].Name + " card)" : " (browse card)"));
     }
 
     // Ways to name a database for Vuforia: relative to StreamingAssets, the full path, and a copy in a folder

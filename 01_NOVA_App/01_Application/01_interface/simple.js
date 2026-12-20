@@ -1,4 +1,4 @@
-// The simple store: one page of 8 products, one product page, one cart. These screens replace the
+// The simple store: one page of 9 products, one product page, one cart. These screens replace the
 // detailed Figma ones of the same name in app.js.
 // Each screen has: hint (help text in the footer), render() (its HTML), and sometimes enter() (runs when it opens)
 // or frame() (runs on every camera picture).

@@ -1,9 +1,9 @@
-// The 8 NOVA products, built in code from simple shapes (rounded boxes, tubes, turned profiles),
+// The 9 NOVA products, built in code from simple shapes (rounded boxes, tubes, turned profiles),
 // so no model files are needed. The shapes match the web store's models in 01_interface/nova3d.js.
-using System;                      // Func, Array
+using System;  // Func, Array
 using System.Collections.Generic;  // List, Dictionary
-using UnityEngine;                 // Unity basics
-using UnityEngine.Rendering;       // IndexFormat (meshes with many corners)
+using UnityEngine;  // Unity basics
+using UnityEngine.Rendering;  // IndexFormat (meshes with many corners)
 
 // One product: id, name, price and specs for the price tag.
 public class NovaProduct
@@ -28,6 +28,7 @@ public static class NovaProducts
         new NovaProduct("headphones", "Headphones", 2499, "Connection: Bluetooth", "Battery: 30 hours", "Fit: Over-ear"),
         new NovaProduct("charger", "Charger Head", 599, "Power: 25 W", "Port: USB-C", "Works with: Phones, watches"),
         new NovaProduct("cable", "Charger Cable", 249, "Length: 1 metre", "Ends: USB-C to USB-C", "Charging: Fast"),
+        new NovaProduct("tablet", "Tablet", 9999, "Screen: 11 inch", "Storage: 128 GB", "Battery: 10 hours"),  // the ninth product
     };
 
     public static int IndexOf(string id) => Array.FindIndex(All, p => p.Id == id);  // position of a product id, or -1
@@ -48,6 +49,7 @@ public static class NovaProducts
             case "tv": m = Tv(); break;
             case "charger": m = Charger(); break;
             case "cable": m = Cable(); break;
+            case "tablet": m = Tablet(); break;
             default: m = Headphones(); break;
         }
         mesh = m.Done(id);
@@ -228,6 +230,20 @@ public static class NovaProducts
         }
         return m;
     }
+
+    // A tablet: like the phone, but wide and landscape.
+    static NovaMesh Tablet()
+    {
+        var m = new NovaMesh();
+        Color B = hex("#8a8ea8"), K = hex("#101018");  // silver body and black
+        m.Blob(V(0, 0, 0), V(1.1f, 0.78f, 0.04f), 0.09f, B, 0, 26);  // thin wide body
+        m.Surf(20, 16, (u, v) => V(-1.05f + 2.1f * u, -0.73f + 1.46f * v, 0.043f), NovaMesh.Solid(K), 0.2f);  // black glass
+        m.Surf(24, 18, (u, v) => V(-0.98f + 1.96f * u, -0.66f + 1.32f * v, 0.046f), SCREEN, 0.9f);  // screen
+        Pin(m, V(0, 0.695f, 0.044f), 0.018f, 0.004f, hex("#3a3d55"));  // front camera
+        string[] icons = { "#4bde9f", "#ffb238", "#ffffff", "#ff6fb5", "#5ec8ff" };  // app icon colours
+        for (int i = 0; i < 5; i++) m.Blob(V(-0.4f + i * 0.2f, -0.54f, 0.05f), V(0.065f, 0.065f, 0.008f), 0.35f, hex(icons[i]), 0.8f, 10);  // 5 app icons
+        return m;
+    }
 }
 
 // Mesh builder: the C# version of the Mesh class in nova3d.js. Surfaces are given as fn(u, v) with u, v in 0..1.
@@ -253,7 +269,8 @@ public class NovaMesh
                 float u = (float)i / nu, v = (float)j / nv;
                 float cu = Mathf.Clamp(u, 2 * E, 1 - 2 * E), cv = Mathf.Clamp(v, 2 * E, 1 - 2 * E);  // stay a little inside the edges
                 pos.Add(fn(u, v));
-                nrm.Add(Vector3.Cross(fn(cu + E, cv) - fn(cu - E, cv), fn(cu, cv + E) - fn(cu, cv - E)).normalized);  // normal from two directions along the surface
+                // x 1e5: Unity turns very short vectors into zero, which would draw small parts black
+                nrm.Add((Vector3.Cross(fn(cu + E, cv) - fn(cu - E, cv), fn(cu, cv + E) - fn(cu, cv - E)) * 1e5f).normalized);  // normal from two directions along the surface (scaled up first, because Unity's normalized returns zero for very short vectors)
                 var c = tint(u, v);
                 c.a = glow;  // alpha carries the glow amount
                 col.Add(c);

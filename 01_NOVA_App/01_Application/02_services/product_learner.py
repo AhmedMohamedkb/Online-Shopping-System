@@ -23,10 +23,11 @@ def taught_with():
     except OSError:  # no file
         return None
 CACHE = DATA / "product_patches_cache.npz"  # saved patches, so videos are not read again
-PRODUCTS = ["phone", "laptop", "mouse", "watch", "tv", "headphones", "charger", "cable"]  # the 8 store products
+PRODUCTS = ["phone", "laptop", "mouse", "watch", "tv", "headphones", "charger", "cable",  # the 9 store products
+            "tablet"]
 NOTHING = "nothing"  # name of the "no product" clips
-GUIDE = 0.9  # the product goes in a middle square this much of the picture's height
-LAYERS = ["output0", "/model.6/cv2/act/Mul_output_0", "/model.9/cv2/act/Mul_output_0"]  # YOLO outputs we read: the boxes and two inner layers
+GUIDE = 0.9  # the product goes in a square this much of the picture's height, in the middle  # the product goes in a middle square this much of the picture's height
+LAYERS = ["output0", "/model.6/cv2/act/Mul_output_0", "/model.9/cv2/act/Mul_output_0"]  # outputs of the ONNX file  # YOLO outputs we read: the boxes and two inner layers
 CELLS = 20                 # the picture is 20 x 20 patches ...
 TOP, LEFT = 1, 2           # ... without this many at the edges
 EVERY = 4                  # use every 4th picture of a clip, also mirrored

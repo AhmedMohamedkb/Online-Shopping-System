@@ -1,7 +1,7 @@
 """Starts the whole NOVA system: the hub, every service, and the browser.
 
 Usage: 1_START_NOVA.bat  (or: python 01_Application/02_services/run.py [--camera 0] [--preview] [--face-camera ADDRESS])
-Press Ctrl+C (or close the window) to stop everything.
+       2_START_NOVA_PHONE.bat asks for the phone's IP Webcam address and uses it for the face.   Ctrl+C stops everything
 """
 import argparse  # reads the options typed after the command
 import subprocess  # starts the other Python programs

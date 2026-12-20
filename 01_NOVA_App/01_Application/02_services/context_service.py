@@ -26,13 +26,16 @@ from paths import DATA  # the data folder
 
 HISTORY = DATA / "context.json"  # file where each user's history is saved
 LISTS = ("viewed", "bought", "liked", "disliked", "looked")  # the history lists kept for each user
-PRODUCTS = ["phone", "laptop", "mouse", "watch", "tv", "headphones", "charger", "cable"]  # the 8 products, in catalogue order
+PRODUCTS = ["phone", "laptop", "mouse", "watch", "tv", "headphones", "charger", "cable",  # the 9 products, in catalogue order
+            "tablet"]
 NAMES = {"phone": "phone", "laptop": "laptop", "mouse": "mouse", "watch": "watch", "tv": "TV",  # how to write each product in a sentence
-         "headphones": "headphones", "charger": "charger", "cable": "cable"}
+         "headphones": "headphones", "charger": "charger", "cable": "cable",
+         "tablet": "tablet"}
 PAIRS = {"phone": ["charger", "cable", "headphones"], "laptop": ["mouse", "headphones", "charger"],  # products that go well together, best first
          "mouse": ["laptop", "headphones"], "watch": ["phone", "charger"], "tv": ["headphones", "cable"],
-         "headphones": ["phone", "charger"], "charger": ["cable", "phone"], "cable": ["charger", "phone"]}
-TIMES = {  # part of the day: (greeting, products to suggest, reason shown)
+         "headphones": ["phone", "charger"], "charger": ["cable", "phone"], "cable": ["charger", "phone"],
+         "tablet": ["charger", "headphones"]}  # what goes with the tablet
+TIMES = {  # name: (greeting, products, reason)  # part of the day: (greeting, products to suggest, reason shown)
     "morning": ("Good morning", ["watch", "laptop"], "Start your day"),
     "afternoon": ("Good afternoon", ["laptop", "mouse"], "For work and study"),
     "evening": ("Good evening", ["tv", "headphones"], "Relax tonight"),
@@ -120,7 +123,7 @@ class ContextService:
         book = self.saved.setdefault(self.user["userId"], {}) if known else self.guest  # their history (created if new)
         book.setdefault("visits", 0)  # make sure every field exists
         for key in LISTS:
-            book.setdefault(key, [])
+            book[key] = [p for p in book.get(key, []) if p in PRODUCTS]  # skip products the store no longer sells
         return book
 
     def save(self):
@@ -211,6 +214,9 @@ def _self_test():
     assert sent[-1]["history"]["viewed"] == ["watch"] and sent[-1]["history"]["bought"] == []
     svc.on_message({"type": "activity", "what": "forget_all"})
     assert all(svc.history()[k] == [] for k in LISTS) and sent[-1]["history"]["viewed"] == []  # everything is empty
+    svc.saved = {"U1": {"visits": 3, "viewed": ["gamepad", "tv"], "bought": ["speaker"], "liked": ["powerbank"], "disliked": ["gamepad"]}}  # an old history with products the store no longer sells
+    svc.on_message({"type": "user", "state": "signed_in", "userId": "U1", "name": "Sara"})  # saved before these were removed
+    assert sent[-1]["history"]["viewed"] == ["tv"] and sent[-1]["history"]["bought"] == []  # only real products are kept
     for seen in (None, *PRODUCTS):  # the order always holds every product once
         assert sorted(decide(seen=seen)["order"]) == sorted(PRODUCTS)
     print("context self-test passed")

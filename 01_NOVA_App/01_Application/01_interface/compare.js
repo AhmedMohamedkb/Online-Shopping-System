@@ -1,19 +1,16 @@
-// Comparison test (experiments with 5 users, results with ANOVA). Every participant does the same three tasks
-// three times: with the hand, with the control object and with the mouse. The person running the test uses the keyboard:
+// Comparison test (Phase IV: experiments with 5 users, results with ANOVA). Every participant does the same three tasks
+// twice: with the hand and with the control object. The facilitator uses the keyboard:
 //   C  start (asks for the participant code, P01 ...) / stop        N  start the next task        F  the task failed
-// Only the technique being tested works; the others are locked. Products keep one fixed order and suggestions are off.
+// Only the technique being tested works; the other one is locked. Products keep one fixed order and suggestions are off.
 // Results go to experiment_logger.py: 04_data/experiments/comparison.csv and ratings.csv. Then 6_ANOVA_RESULTS.bat.
 const TECHNIQUES = {  // technique: [what to use, how it works]
   hand: ['your empty HAND', 'Point = highlight, pinch = select, fist = back.'],
   object: ['the GREEN OBJECT', 'Up = next, down = previous, right = select, left = back.'],
-  mouse: ['the MOUSE', 'Move and click as usual.'],
 };
-// Who starts with what: over any 3 participants in a row each technique is first, second and third once.
-const CMP_ORDERS = [['hand', 'object', 'mouse'], ['object', 'mouse', 'hand'], ['mouse', 'hand', 'object'],
-  ['hand', 'mouse', 'object'], ['object', 'hand', 'mouse'], ['mouse', 'object', 'hand']];
+// Who starts with what: odd numbers start with the hand, even numbers with the object.
+const CMP_ORDERS = [['hand', 'object'], ['object', 'hand']];  // the two possible orders
 // Different products, but always 1 and 3 steps away from the first one, so no technique gets an easier pair.
-// (Not the Mouse: "open the Mouse" is confusing while the mouse is being tested.)
-const CMP_PAIRS = [['laptop', 'headphones'], ['cable', 'watch'], ['laptop', 'watch']];
+const CMP_PAIRS = [['laptop', 'charger'], ['tablet', 'watch'], ['laptop', 'watch']];  // [first product, second product] for each round
 const CMP_LIMIT = 90;  // seconds; a failed task counts as this long
 const CMP_QUESTIONS = [['satisfaction', 'I was satisfied with using the store this way.'],  // the three rating questions
   ['engagement', 'Using the store this way was engaging.'], ['usability', 'The store was easy to use this way.']];
@@ -21,7 +18,7 @@ const cmp = { pid: null, session: null, block: 0, next: 0, task: null, order: []
 
 const cmpNow = () => cmp.order[cmp.block];  // the technique being tested now
 const cmpPair = () => CMP_PAIRS[(cmp.number + cmp.block) % 3];  // the two products for this technique
-// Whether this technique ('hand', 'object' or 'mouse') must not work right now.
+// Whether this technique ('hand' or 'object') must not work right now.
 const cmpBlocks = (technique) => !!cmp.pid && (!!cmp.rating || cmp.finished || cmpNow() !== technique);
 
 function cmpTasks() {  // the three tasks for the current technique
@@ -41,10 +38,10 @@ function cmpStart() {  // C: start the test
   if (exp.pid) return alert('End the other session first (X).');
   const typed = prompt('COMPARISON TEST\nParticipant number (1, 2, 3 ...; 0 for a trial run). No names.'), code = participantCode(typed);
   if (!code) { if (typed) alert('Type a number, never a name.'); return; }
-  if (state.camera !== 'on' && !confirm('The camera is not on yet, and two of the three techniques need it. Start anyway?')) return;
+  if (state.camera !== 'on' && !confirm('The camera is not on yet, and both techniques need it. Start anyway?')) return;  // both techniques use the camera
   if (!state.user) state.user = { userId: 'GUEST', name: 'Guest', device: 'comparison test' };  // sign in as a guest
   const number = Number(code.slice(1));
-  Object.assign(cmp, { pid: code, session: localTime(), number, order: CMP_ORDERS[(number - 1 + 6) % 6], block: 0, next: 0, task: null, rating: null, finished: false, note: '' });  // order depends on the participant number
+  Object.assign(cmp, { pid: code, session: localTime(), number, order: CMP_ORDERS[(number + 1) % 2], block: 0, next: 0, task: null, rating: null, finished: false, note: '' });  // odd participant numbers start with the hand
   document.body.dataset.theme = 'neutral';  // the same style for everybody
   expSend({ type: 'cmp_start', participant: code, session: cmp.session, order: cmp.order.join(' ') });
   cmpReset(() => go('home'));
@@ -85,7 +82,7 @@ function cmpFinish(result) {  // ends the running task and sends the result
   cmpPanel();
 }
 
-// Called on every page change: leaving the right path is a wrong action. The same rule for all three techniques.
+// Called on every page change: leaving the right path is a wrong action. The same rule for both techniques.
 function cmpRoute() {
   const t = cmp.task;
   if (!t || cmp.setting) return;
@@ -100,22 +97,29 @@ function cmpAction(name) {  // counts every action during a task
   if (name === 'unrecognized') cmp.task.unrecognized += 1;
 }
 
-// After each technique the participant answers three questions with the mouse.
+// After each technique the participant answers three questions with the number keys; Backspace takes the last answer back.
 function cmpRate() {
   cmp.rating = {};
   const el = document.body.appendChild(Object.assign(document.createElement('div'), { className: 'cmp' }));  // the rating card
-  el.innerHTML = `<div class="cmp-card"><h1>How was ${TECHNIQUES[cmpNow()][0]}?</h1><p>Use the mouse. 1 = not at all, 7 = very much.</p>
+  el.innerHTML = `<div class="cmp-card"><h1>How was ${TECHNIQUES[cmpNow()][0]}?</h1><p>Press a number from 1 to 7 on the keyboard. 1 = not at all, 7 = very much.</p>
     ${CMP_QUESTIONS.map(([key, text]) => `<div class="cmp-q" data-key="${key}"><b>${text}</b><span>${[1, 2, 3, 4, 5, 6, 7].map((n) => `<button data-n="${n}">${n}</button>`).join('')}</span></div>`).join('')}
-    <button class="cmp-go" disabled>Continue</button></div>`;
-  el.addEventListener('click', (e) => {  // a click on the card
-    const b = e.target.closest('button');
-    if (!b) return;
-    if (b.classList.contains('cmp-go')) return cmpRated(el);  // Continue
-    const q = b.closest('.cmp-q');
-    q.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));  // mark the chosen number
-    cmp.rating[q.dataset.key] = Number(b.dataset.n);
-    el.querySelector('.cmp-go').disabled = Object.keys(cmp.rating).length < CMP_QUESTIONS.length;  // Continue only when all are answered
+    <button class="cmp-go" disabled>Enter = continue · Backspace = change the last answer</button></div>`;
+  cmpRateShow();  // mark the first question
+}
+function cmpRateShow() {  // shows which question is next and which numbers were chosen
+  const next = CMP_QUESTIONS.find(([key]) => !(key in cmp.rating));  // the first question without an answer
+  document.querySelectorAll('.cmp-q').forEach((q) => {
+    q.classList.toggle('now', !!next && q.dataset.key === next[0]);  // highlight the question to answer now
+    q.querySelectorAll('button').forEach((x) => x.classList.toggle('on', Number(x.dataset.n) === cmp.rating[q.dataset.key]));  // light up the chosen number
   });
+  document.querySelector('.cmp-go').disabled = !!next;  // Continue only when all are answered
+}
+function cmpRateKey(e) {  // the keys on the rating card: 1-7 answer, Backspace undo, Enter continue
+  const number = (/^(?:Digit|Numpad)([1-7])$/.exec(e.code || '') || [])[1], answered = CMP_QUESTIONS.filter(([key]) => key in cmp.rating);  // the number key pressed (top row or keypad), and the questions already answered
+  if (number && !e.repeat && answered.length < CMP_QUESTIONS.length) cmp.rating[CMP_QUESTIONS[answered.length][0]] = Number(number);  // answer the next question
+  else if (e.key === 'Backspace' && answered.length) delete cmp.rating[answered[answered.length - 1][0]];  // take the last answer back
+  else if (e.key === 'Enter' && !e.repeat) return cmpRated(document.querySelector('.cmp'));  // continue (only works when all are answered)
+  cmpRateShow();
 }
 function cmpRated(el) {  // sends the ratings and moves to the next technique
   if (Object.keys(cmp.rating).length < CMP_QUESTIONS.length) return;
@@ -135,9 +139,9 @@ function cmpPanel() {  // draws the panel for the person running the test
   const waiting = cmpNow() === 'object' ? (state.control ? '<span class="exp-ok">object seen</span>' : '<span class="exp-bad">hold up the object</span>') : '';  // is the control object in view?
   let text;
   if (cmp.finished) text = '<b>Finished, thank you!</b> Press C to end the session.';
-  else if (cmp.rating) text = 'The participant answers the three questions.';
+  else if (cmp.rating) text = 'The participant presses the answers on the keyboard.';
   else if (t) text = `<b>${t.say}</b> <span class="exp-time">${Math.floor(t.seconds)} s</span>`;
-  else if (cmp.next === 0) text = `Part ${cmp.block + 1} of 3: use <b>${what}</b>. ${how} Practise for a minute. Then read aloud: “${cmpTasks()[0].say}” and <b>press N</b>`;
+  else if (cmp.next === 0) text = `Part ${cmp.block + 1} of ${cmp.order.length}: use <b>${what}</b>. ${how} Practise for a minute. Then read aloud: “${cmpTasks()[0].say}” and <b>press N</b>`;
   else text = `${cmp.note} Read aloud: “${cmpTasks()[cmp.next].say}” and <b>press N</b>`;
   const saved = exp.queue.length ? `<span class="exp-bad">${exp.queue.length} not saved yet</span>` : '<span class="exp-ok">saved</span>';
   el.innerHTML = `<span class="exp-id">${cmp.pid}</span><span>${text}</span><span class="exp-keys">${waiting} ${saved} · N start · F failed · C stop</span>`;
@@ -149,14 +153,9 @@ function cmpKey(e) {  // returns true if the key was used (or blocked)
   if (e.ctrlKey || e.altKey || e.metaKey || /^f\d/.test(k)) return false;  // let browser shortcuts and F-keys through
   if (k === 'c') { cmp.pid ? cmpStop() : cmpStart(); return true; }
   if (!cmp.pid) return false;
-  if (k === 'n') cmpNext(); else if (k === 'f') cmpFinish('failed');
+  if (cmp.rating) cmpRateKey(e);  // the rating card is open: keys answer the questions
+  else if (k === 'n') cmpNext(); else if (k === 'f') cmpFinish('failed');  // N next task, F failed
   return true;  // every other key is swallowed during the test
-}
-for (const kind of ['click', 'mouseover', 'pointerdown', 'wheel']) {  // lock the mouse when it is not the technique being tested
-  window.addEventListener(kind, (e) => {
-    if (kind === 'click' && cmp.task && !cmpBlocks('mouse')) cmpAction('click');  // count mouse clicks in the mouse part
-    if (cmpBlocks('mouse') && !(e.target.closest && e.target.closest('.cmp'))) { e.stopImmediatePropagation(); e.preventDefault(); }  // block it (except on the rating card)
-  }, { capture: true, passive: false });
 }
 
 setInterval(() => {  // 10 times a second: update the timer and check the task
