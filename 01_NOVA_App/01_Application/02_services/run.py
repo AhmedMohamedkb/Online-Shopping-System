@@ -41,7 +41,7 @@ except KeyboardInterrupt:  # the user pressed Ctrl+C
     pass  # nothing to do here, the cleanup is below
 finally:  # always runs at the end
     for p in procs:  # ask every program to stop
-        p.terminate()
+        p.terminate()  # tell this program to end
     for p in procs:  # wait until each one has stopped
-        p.wait()
+        p.wait()  # wait until it has really ended
     subprocess.run([sys.executable, "camera.py", "--restore"], cwd=SERVICES)  # put the camera's own settings back

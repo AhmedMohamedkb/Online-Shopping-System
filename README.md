@@ -37,7 +37,7 @@ HCI course project (CS484, Fall 2026), plus an AR viewer built in Unity.
 ├─ 06_Project_Report/             the project report (.docx + .pdf)
 ├─ 07_Experiments/                experiment with 5 users and its ANOVA results
 ├─ 08_Heuristic_Evaluation/
-├─ 09_Final_Paper/                the final paper and its Turnitin similarity report
+├─ 09_Final_Paper/                the final paper (IEEE format, LaTeX files for Overleaf)
 └─ 10_Presentation/               the presentation slides (.pptx: download to view, GitHub cannot preview it)
 ```
 
@@ -78,9 +78,9 @@ Close the window to stop everything.
 
 - `1_START_NOVA.bat --preview` shows the camera with the hand skeleton (nothing is recorded).
 - `1_START_NOVA.bat --camera 1` uses another camera.
-- No phone? Press **S** on the Welcome screen to sign in as a guest.
+- No phone? Point at *Continue as a guest* and pinch.
 - The mouse and the keyboard are switched off: only the hand, the control object and the camera work. The keys C, N, F
-  and X are for the person running a user test. Without a Bluetooth phone, *Continue as a guest* opens the store.
+  and X are for the person running a user test.
 
 Session flow: choose **girl, boy or neutral**, then **With my phone** or **With my face**. With the phone, open its
 Bluetooth settings so it is visible, point at it in the list and pinch. It is saved to `04_data/users.json`, and next
@@ -111,11 +111,13 @@ Only a pinch ever confirms. Highlighting, camera detection, gaze and expressions
 
 ### Features
 
-- **Try it on (AR):** on the watch or phone page, pinch **Try it on**. The 3D watch sits on your wrist and the phone in your palm.
+- **Try it on (AR):** on a product page, pinch **Try it on**. A watch sits on your wrist, headphones on your head and a phone in your palm.
 - **Face ID and expressions:** after a phone sign-in, pinch **Save my face for next time** on *Session ready*.
   Only 128 numbers are saved in `04_data/faces.json`, never a picture. A smile lights up **Add to cart**, a frown offers other products.
-- **Gaze heatmap:** a 9-dot calibration, then the product you look at is ringed and moves up on Home.
-  "My history" → "See where you looked" shows the heatmap.
+  A face at the top shows your expression on Home and product pages. When you leave a product, Home says whether you
+  seemed to like it, and **Undo** takes it back.
+- **Gaze heatmap:** follow a dot for about 12 seconds, then the products you look at move up on Home.
+  *History > What caught your eye* shows the heatmap.
 - **Comparison test + ANOVA:** key **C** compares the hand with the control object. Then run **`6_ANOVA_RESULTS.bat`**.
   Press **C**, type the participant number and press Enter; **N** starts a task, **F** marks it failed. The participant
   rates each technique with the hand. Results: `03_Documentation/07_Experiments/`.
@@ -138,9 +140,9 @@ Only a pinch ever confirms. Highlighting, camera detection, gaze and expressions
 | Gaze heatmap + adaptive interface (Lab 7) | `02_services/gaze.py`, `01_interface/features.js` | Live check |
 | Display AR object | `02_services/tryon.py`, `01_interface/nova3d.js` | Live check |
 | CRUD / load content by context | `02_services/context_service.py` | Live check |
-| Experiments with 5 users | `01_interface/compare.js`, `experiment.js`, `02_services/experiment_logger.py` | Tool ready, no participants yet |
-| Results with ANOVA | `03_tools/anova_results.py` | Needs the 5 participants |
-| Heuristic evaluation | `03_Documentation/08_Heuristic_Evaluation/` | Draft, needs the team's ratings |
+| Experiments with 5 users | `01_interface/compare.js`, `experiment.js`, `02_services/experiment_logger.py` | Done: 5 people, 30 tasks (`03_Documentation/07_Experiments/`) |
+| Results with ANOVA | `03_tools/anova_results.py` | Done |
+| Heuristic evaluation | `03_Documentation/08_Heuristic_Evaluation/` | Done |
 
 "Live check" means built and tested by program, but a person still has to try it with a real camera.
 

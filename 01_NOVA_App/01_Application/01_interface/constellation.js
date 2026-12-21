@@ -1,6 +1,7 @@
 // NOVA signature: the 21 tracked hand points drawn live as a constellation.
 // Amber fingertips (thumb + index) = ready to pinch; when they meet, the "nova" flare shows.
 const HAND_LINKS = [[0, 1], [1, 2], [2, 3], [3, 4], [0, 5], [5, 6], [6, 7], [7, 8], [5, 9], [9, 10], [10, 11], [11, 12],  // pairs of points joined by a bone
+  // the rest of the lines between the hand points
   [9, 13], [13, 14], [14, 15], [15, 16], [13, 17], [0, 17], [17, 18], [18, 19], [19, 20]];
 
 function drawHand(canvas, landmarks, pose) {  // draws the hand on a canvas; landmarks: 21 [x, y] (0..1); pose: hand shape name
@@ -14,7 +15,7 @@ function drawHand(canvas, landmarks, pose) {  // draws the hand on a canvas; lan
 
   // Fit the hand's bounding box into the canvas, keeping its proportions (the camera is 4:3).
   const pts = landmarks.map(([x, y]) => [x * 4, y * 3]);  // undo the 0..1 squashing
-  const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
+  const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);  // all x values and all y values
   const minX = Math.min(...xs), minY = Math.min(...ys);  // top-left of the hand
   const bw = Math.max(...xs) - minX || 1, bh = Math.max(...ys) - minY || 1;  // hand width and height
   const s = Math.min((w * 0.82) / bw, (h * 0.82) / bh);  // scale so it fills 82% of the canvas
@@ -34,9 +35,10 @@ function drawHand(canvas, landmarks, pose) {  // draws the hand on a canvas; lan
     const cx = (P[4][0] + P[8][0]) / 2, cy = (P[4][1] + P[8][1]) / 2;  // between thumb and index tips
     ctx.fillStyle = 'rgba(255,178,56,.35)'; ctx.beginPath(); ctx.arc(cx, cy, 24, 0, 7); ctx.fill();  // soft glow
     ctx.fillStyle = '#ffb238'; ctx.beginPath(); ctx.arc(cx, cy, 10, 0, 7); ctx.fill();  // bright centre
-    ctx.strokeStyle = '#ffb238'; ctx.lineWidth = 3;
+    ctx.strokeStyle = '#ffb238'; ctx.lineWidth = 3;  // the color and width of the rays
     for (let k = 0; k < 8; k++) {  // 8 short rays around it
-      const a = (k * Math.PI) / 4;
+      const a = (k * Math.PI) / 4;  // the direction of this ray
+      // draw it from the inside to the outside
       ctx.beginPath(); ctx.moveTo(cx + Math.cos(a) * 32, cy + Math.sin(a) * 32); ctx.lineTo(cx + Math.cos(a) * 44, cy + Math.sin(a) * 44); ctx.stroke();
     }
   }

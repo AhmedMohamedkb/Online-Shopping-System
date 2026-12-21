@@ -7,95 +7,123 @@ body { --glass: rgba(255, 255, 255, .86); --stage: linear-gradient(160deg, #f1ee
   --lift: 0 14px 34px rgba(40, 26, 110, .10); }  /* card shadow */
 /* Girl style: pink, very round corners, a softer font */
 body[data-theme="girls"] {
+  /* the background, the cards and the text */
   --surface: #fff3f8; --raised: #fffdfe; --sunken: #ffe6f0; --night: #4a1238; --content: #43142f; --secondary: #86506c; --border: #ffcfe2;
+  /* the main color and the message colors */
   --action: #cf1f76; --on-action: #fff; --action-subtle: #ffe0ee; --live: #8a3aa8; --live-subtle: #f6e6ff; --warning: #a1420f; --warning-subtle: #ffeadb;
+  /* the light colors and the round corners */
   --flare: #ffc2dd; --glow: #ff9ccb; --on-night: #fff1f8; --on-night-2: #ffc9e2; --r-md: 20px; --r-lg: 30px; --r-xl: 40px;
+  /* the font and the glass */
   --display: 'Baloo 2', 'Bricolage Grotesque', system-ui, sans-serif; --glass: rgba(255, 250, 253, .88);
+  /* the background of the models */
   --stage: linear-gradient(160deg, #ffeaf4, #f4e2ff); --hero: radial-gradient(120% 130% at 85% 15%, #f06db3 0%, #b92f7c 45%, #6a1a55 100%);
+  /* the background of the page */
   --page: radial-gradient(900px 560px at 90% -8%, #ffc9e4 0%, transparent 70%), radial-gradient(900px 600px at -6% 108%, #e9d1ff 0%, transparent 68%);
-  --lift: 0 14px 34px rgba(207, 31, 118, .13); }
+  --lift: 0 14px 34px rgba(207, 31, 118, .13); }  /* the shadow of the cards */
 /* Boy style: dark blue with cyan, sharp corners, a techy font and a grid background */
 body[data-theme="boys"] {
+  /* the background, the cards and the text */
   --surface: #0a0f1c; --raised: #121a2c; --sunken: #1a2540; --night: #060a14; --content: #eaf2ff; --secondary: #9fb3d4; --border: #26365a;
+  /* the main color and the message colors */
   --action: #21d4fd; --on-action: #04121c; --action-subtle: #0f3249; --live: #4ef0a0; --live-subtle: #0d3327; --warning: #ffc45c; --warning-subtle: #3a2a0c;
+  /* the light colors and the sharp corners */
   --flare: #ffb238; --glow: #21d4fd; --on-night: #eaf6ff; --on-night-2: #9db9dc; --r-md: 8px; --r-lg: 12px; --r-xl: 16px;
+  /* the font and the glass */
   --display: 'Chakra Petch', 'Bricolage Grotesque', system-ui, sans-serif; --glass: rgba(15, 23, 41, .9);
+  /* the background of the models */
   --stage: linear-gradient(160deg, #2b4068, #1a2848); --hero: radial-gradient(120% 130% at 85% 20%, #0e6b9c 0%, #0c2448 45%, #060a14 100%);
+  /* the background of the page, with a grid */
   --page: linear-gradient(rgba(33, 212, 253, .05) 1px, transparent 1px) 0 0 / 48px 48px, linear-gradient(90deg, rgba(33, 212, 253, .05) 1px, transparent 1px) 0 0 / 48px 48px, radial-gradient(900px 560px at 90% -8%, #103a66 0%, transparent 70%);
-  --lift: 0 14px 34px rgba(0, 0, 0, .45); }
+  --lift: 0 14px 34px rgba(0, 0, 0, .45); }  /* the shadow of the cards */
 
 /* Use the tokens above */
 body { background: var(--page), var(--surface); color: var(--content); }
 .brand-glow { display: none; }  /* replaced by --page */
 .glass-bar, .guide { background: var(--glass); box-shadow: var(--lift); }  /* header and footer bars */
-.logo { margin-right: 8px; } .nav-item { padding: 0 12px; white-space: nowrap; }
-.status-pill small { max-width: 180px; }
+.logo { margin-right: 8px; } .nav-item { padding: 0 12px; white-space: nowrap; }  /* less space in the menu */
+.status-pill small { max-width: 180px; }  /* a shorter status text */
 .style-dot { width: 18px; height: 18px; border-radius: 50%; background: conic-gradient(#ff6fb5, #ffb238, #21d4fd, #7a5cff, #ff6fb5); }  /* rainbow dot on the "Style" menu button */
-[data-theme="boys"] .guide-key .tile { color: var(--action); }
-[data-theme="boys"] .guide-key.active .tile { color: var(--on-action); }
+[data-theme="boys"] .guide-key .tile { color: var(--action); }  /* bright icons in the footer */
+[data-theme="boys"] .guide-key.active .tile { color: var(--on-action); }  /* a dark icon on the bright one */
 .card { box-shadow: var(--lift); } .card .card { box-shadow: none; }  /* no double shadows on nested cards */
 .btn.primary { box-shadow: 0 8px 20px color-mix(in srgb, var(--action) 32%, transparent); }  /* colored shadow under main buttons */
 .is-focused { box-shadow: 0 0 0 3px var(--action), 0 14px 30px color-mix(in srgb, var(--action) 35%, transparent) !important; }  /* highlight in the style's color */
-.night { background: var(--hero); } .night .glow { display: none; }
-.title-block { margin-bottom: 18px; } .title-block .lead { max-width: 560px; }
+.night { background: var(--hero); } .night .glow { display: none; }  /* the background of the dark panels */
+.title-block { margin-bottom: 18px; } .title-block .lead { max-width: 560px; }  /* less space under the title */
 [data-theme="boys"] .btn, [data-theme="boys"] .nav-item, [data-theme="boys"] .chip { border-radius: 8px; }  /* square-ish buttons for boys */
 [data-theme="girls"] .viewer::after { content: '✦ ♡ ✦'; position: absolute; right: 24px; bottom: 22px; color: var(--glow); letter-spacing: 4px; font-size: 18px; pointer-events: none; }  /* small hearts on the 3D viewer for girls */
 
 /* 3D models on cards */
-canvas.p3d { display: block; }
-.stage, .pcard .stage, .cat-tile .stage { background: var(--stage); overflow: hidden; }
-.pcard .stage canvas { width: 100%; height: 120px; }
+canvas.p3d { display: block; }  /* no gap under the models */
+.stage, .pcard .stage, .cat-tile .stage { background: var(--stage); overflow: hidden; }  /* the background behind the models */
+.pcard .stage canvas { width: 100%; height: 120px; }  /* the size on a tall card */
+/* the size on a wide card and on a section */
 .pcard.h .stage canvas { width: 132px; height: 132px; } .cat-tile .stage canvas { width: 104px; height: 104px; }
-.pcard .hint { align-self: flex-start; }
+.pcard .hint { align-self: flex-start; }  /* the hint stays on the left */
 
 /* Product page */
 .pdp { display: grid; grid-template-columns: 620px 1fr; gap: 28px; }
 .viewer { position: relative; height: 520px; border-radius: var(--r-xl); background: var(--stage); border: 1px solid var(--border); overflow: hidden; cursor: grab; touch-action: none; user-select: none; }  /* the big 3D view */
 .viewer.turning { box-shadow: 0 0 0 4px var(--flare), var(--lift) !important; }  /* amber ring while the hand holds the model */
 .viewer .floor { position: absolute; left: 24%; right: 24%; bottom: 70px; height: 30px; border-radius: 50%; background: radial-gradient(closest-side, rgba(0, 0, 0, .24), transparent); }  /* shadow under the model */
-.viewer-tag { position: absolute; left: 22px; top: 20px; }
+.viewer-tag { position: absolute; left: 22px; top: 20px; }  /* the label on the 3D view */
+/* the small text on the right */
 .viewer-axes { position: absolute; right: 22px; top: 24px; font: 600 12px/16px var(--mono); letter-spacing: .6px; text-transform: uppercase; color: var(--secondary); }
 .viewer-hint { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); display: flex; gap: 8px; align-items: center; padding: 9px 16px; border-radius: 999px; background: var(--night); color: var(--on-night); font: 600 13px/18px var(--text); white-space: nowrap; }  /* "Pinch and hold to turn it" */
-.viewer-hint .icon { color: var(--flare); }
-.facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.viewer-hint .icon { color: var(--flare); }  /* its icon */
+.facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }  /* three columns */
+/* one detail */
 .fact { padding: 12px 18px; border-radius: var(--r-md); background: var(--raised); border: 1px solid var(--border); }
-.fact b { display: block; font: 700 23px/28px var(--display); color: var(--action); }
-.fact span { font: 500 13px/18px var(--text); color: var(--secondary); }
+.fact b { display: block; font: 700 23px/28px var(--display); color: var(--action); }  /* the large text */
+.fact span { font: 500 13px/18px var(--text); color: var(--secondary); }  /* the small text */
+/* a row with an icon */
 .inbox { display: flex; gap: 12px; align-items: center; padding: 10px 18px; border-radius: var(--r-md); background: var(--sunken); }
-.inbox .icon { color: var(--action); }
+.inbox .icon { color: var(--action); }  /* its icon */
 .price { font: 700 34px/40px var(--display); color: var(--action); } .price-row { justify-content: flex-start; gap: 14px; }  /* big price */
+/* a box with a colored line at the top */
 .panel { padding: 14px 18px; border-radius: var(--r-md); background: var(--raised); border: 1px solid var(--border); border-top: 4px solid var(--live); }
-.panel.mind { border-top-color: var(--warning); }
+.panel.mind { border-top-color: var(--warning); }  /* an orange line */
+/* the list in it */
 .panel ul { margin: 8px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
-.panel li { display: flex; gap: 8px; font: 500 14px/20px var(--text); }
+.panel li { display: flex; gap: 8px; font: 500 14px/20px var(--text); }  /* one line of the list */
+/* its icon */
 .panel li .icon { width: 18px; height: 18px; margin-top: 1px; color: var(--live); } .panel.mind li .icon { color: var(--warning); }
 .specs { border-radius: var(--r-md); border: 1px solid var(--border); background: var(--raised); overflow: hidden; }  /* spec table */
+/* one detail: the name and the value */
 .specs div { display: flex; justify-content: space-between; gap: 16px; padding: 12px 18px; font: 400 15px/22px var(--text); }
-.specs div + div { border-top: 1px solid var(--border); }
-.specs span { color: var(--secondary); } .specs b { font-weight: 600; text-align: right; }
+.specs div + div { border-top: 1px solid var(--border); }  /* a thin line between them */
+.specs span { color: var(--secondary); } .specs b { font-weight: 600; text-align: right; }  /* a grey name and a bold value */
 
 /* Style screen: each card shows its own style */
 .look { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 26px 26px 28px; text-align: center; border: 2px solid rgba(255, 255, 255, .5); box-shadow: var(--lift); }
+/* the pink card */
 .look[data-look="girls"] { background: linear-gradient(170deg, #ffe3f0, #f3dcff); color: #7a1f55; border-radius: 40px; font-family: 'Baloo 2', sans-serif; }
+/* the dark blue card */
 .look[data-look="boys"] { background: linear-gradient(170deg, #1a2d55, #070c18); color: #21d4fd; border-radius: 14px; font-family: 'Chakra Petch', sans-serif; border-color: #21d4fd55; }
+/* the light purple card */
 .look[data-look="neutral"] { background: linear-gradient(170deg, #f6f4ff, #e6e1fb); color: #34229c; border-radius: 26px; font-family: 'Bricolage Grotesque', sans-serif; }
-.look-name { font-size: 32px; line-height: 38px; font-weight: 700; }
-.look-sub { font: 500 15px/22px var(--text); opacity: .85; min-height: 44px; }
+.look-name { font-size: 32px; line-height: 38px; font-weight: 700; }  /* the name of the style */
+.look-sub { font: 500 15px/22px var(--text); opacity: .85; min-height: 44px; }  /* the text under it */
+/* the small button */
 .look-go { display: inline-flex; gap: 8px; align-items: center; padding: 9px 18px; border-radius: 999px; background: rgba(255, 255, 255, .55); font: 600 14px/20px var(--text); }
-.look[data-look="boys"] .look-go { background: rgba(33, 212, 253, .14); }
+.look[data-look="boys"] .look-go { background: rgba(33, 212, 253, .14); }  /* its color on the dark card */
 
 /* Product camera */
 .scan { position: relative; width: 808px; height: 606px; border-radius: var(--r-xl); overflow: hidden; background: #0b0a16; color: #fff; }  /* the camera picture box */
 .scan-view { width: 100%; height: 100%; object-fit: fill; opacity: 0; transition: opacity .3s; } .scan.live .scan-view { opacity: 1; }  /* the picture fades in once it arrives */
 .scan-wait { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 12px; color: #cfc9ee; } .scan.live .scan-wait { display: none; }  /* "Starting the camera…" */
-.scan-wait .icon { width: 44px; height: 44px; }
+.scan-wait .icon { width: 44px; height: 44px; }  /* a bigger icon */
+/* the place for the boxes */
 .scan-boxes { position: absolute; inset: 0; } .scan .chip-night { background: rgba(10, 8, 24, .72); color: #f4f2ff; }
 .scan-box { position: absolute; border: 3px solid var(--glow); border-radius: 18px; box-shadow: 0 0 0 1px rgba(0, 0, 0, .4), 0 0 26px color-mix(in srgb, var(--glow) 60%, transparent); }  /* a YOLO box */
 .scan-box span { position: absolute; left: 8px; top: 8px; padding: 5px 10px; border-radius: 8px; background: var(--glow); color: var(--night); font: 600 13px/16px var(--mono); white-space: nowrap; }  /* its label */
-.scan-results.pad { padding: 20px; }
-.rec-dot { width: 8px; height: 8px; border-radius: 50%; background: #3ddc97; }
+.scan-results.pad { padding: 20px; }  /* less space inside */
+.rec-dot { width: 8px; height: 8px; border-radius: 50%; background: #3ddc97; }  /* a small green dot */
+/* a row with the product */
 .scan-target { display: flex; gap: 14px; align-items: center; padding: 12px; border-radius: var(--r-md); background: var(--sunken); }
+/* one product in the list */
 .scan-match { display: flex; gap: 12px; align-items: center; width: 100%; padding: 1px 14px 1px 8px; border-radius: var(--r-md); border: 1px solid var(--border); background: var(--sunken); }
-.scan-match span { flex: 1; min-width: 0; } .scan-match b { display: block; font: 600 14px/19px var(--text); }
+.scan-match span { flex: 1; min-width: 0; } .scan-match b { display: block; font: 600 14px/19px var(--text); }  /* its name */
+/* its small text, cut off when it is too long */
 .scan-match small { display: block; font: 500 12px/16px var(--text); color: var(--secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.scan-match em { font: 700 14px/20px var(--display); color: var(--action); white-space: nowrap; }
+.scan-match em { font: 700 14px/20px var(--display); color: var(--action); white-space: nowrap; }  /* its price */
