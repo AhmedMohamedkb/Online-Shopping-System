@@ -16,7 +16,7 @@
 \fi
 \begin{document}
 
-\title{NOVA: A Webcam-Controlled Electronics Store and the Limits of Its Gesture Recognition}
+\title{NOVA: An Electronics Store Controlled by Hand in Front of a Laptop Webcam}
 
 \author{\IEEEauthorblockN{1\textsuperscript{st} Ahmed Mohamed Mostafa}
 \IEEEauthorblockA{\textit{Faculty of Computer Science} \\
@@ -58,21 +58,21 @@ mohamed.khalil2@msa.edu.eg}
 \maketitle
 
 \begin{abstract}
-NOVA is a web store for electronics that a shopper controls by hand in front of an ordinary laptop webcam. It also recognizes products held up to a camera, reorders its page according to the situation, and shows products in augmented reality, on the shopper's own hand in the browser and on printed cards in a separate Unity application. This paper describes the system and reports how its recognition performed. Our swipe and circle recognizer labelled 21 of 24 isolated movements correctly, yet the complete program with its first timing settings recognized only 5 of 25 recorded clips. Most losses came from deciding when a movement starts and ends. After three changes the program recognized 21 of 25 of the same clips. After learning from short videos, product recognition was right for 9 of 10 product clips, while the same network without this step named only 3 of 239 pictures correctly. Both empty scenes were taken for products. Webcam gaze fell on the product the user was asked to look at in only 41 percent of samples, because it drifted after calibration. The gesture clips show one person, so the figures describe our prototype and not its performance for others.
+NOVA is a web store for electronics that a shopper controls by hand in front of a laptop webcam, without a mouse or keyboard. It names a device held up to the camera, reorders its first page according to the situation, reacts to a smile or a frown, and shows products in augmented reality. This paper describes the system, the clips we recorded for it, and how it performed. The complete program recognized 21 of 25 recorded swipes and circles, up from 5 before we changed how it finds the start and end of a movement. A pretrained image and text network gave the right first answer in all 12 test clips, ten of a product and two of an empty scene, without any training on our devices. Five people then did the same shopping tasks with the bare hand and with a green object moved like a joystick, and completed all 30 tasks. The hand took 13.3~s per task and the object 11.0~s, which was not a significant difference, $F(1,4)=0.18$, $p=.695$. Three people were faster by hand and two with the object. Those two made 13 of the 14 wrong actions by hand. The gesture and gaze recordings come from one person, so those figures describe our prototype and not its performance for others.
 \end{abstract}
 
 \begin{IEEEkeywords}
-hand gestures, gesture segmentation, webcam interaction, context awareness, augmented reality, online shopping
+hand gestures, webcam interaction, zero-shot recognition, context awareness, augmented reality, online shopping, user study
 \end{IEEEkeywords}
 
 \section{Introduction}
 Someone who wants to buy headphones online normally clicks through pictures of them. The person cannot pick them up, and the shop does not know that an old pair is lying on the desk. A laptop already has a camera that could help with both. We built NOVA in a human--computer interaction course to find out how much of a shopping visit can run through that camera, with no depth sensor, glove or headset.
 
-NOVA sells nine products, from a phone to a charger cable. The shopper points at a product and pinches to open it. Swipes move between items, a circle returns to the first page, and a closed fist goes back. Orders are simulated. While building it we met a problem that our first tests had hidden: the gesture recognizer scored well on recorded samples, but swipes hardly ever worked in the running store. This paper contributes:
+NOVA sells 30 products of 14 kinds, from phones to charger cables. The shopper points at a product and pinches to open it. Swipes move between items, a circle returns to the first page, and a closed fist goes back. A small green object can replace the hand. Orders are simulated. The paper contributes:
 \begin{itemize}
-\item the design of a store that combines gestures, product recognition, context and two forms of augmented reality (Section~\ref{sec:system});
-\item measurements that show how far a recognizer and the full program can differ, and which other parts can be relied on (Section~\ref{sec:results});
-\item a description of the recorded data (Section~\ref{sec:data}) and a comparison of a pretrained product detector with one taught from short videos.
+\item the design of a store that combines gestures, device recognition, context and two forms of augmented reality (Section~\ref{sec:system});
+\item a description of the recorded data (Section~\ref{sec:data});
+\item measurements of the main parts of the system, and an experiment in which five people compared the hand with the object (Section~\ref{sec:results}).
 \end{itemize}
 
 \section{Related Work}
@@ -82,25 +82,30 @@ Uhlendorf-Leo et al. combined 111 experiments that compared 3D, augmented and vi
 \subsection{Gestures Without Touch}
 Holding an arm in the air is tiring, and models such as NICER estimate this fatigue \cite{nicer}. Waugh et al. showed that mapping small hand movements to larger cursor movements, together with a cursor that covers an area, lets people select targets with less arm movement \cite{waugh}. Putri et al. recognized four hand movements from MediaPipe landmarks in webcam pictures. Accuracy was perfect at 2~m but fell at larger distances and in dim light \cite{putri}.
 
-Template recognizers such as \$1 and \$P compare a path with a few stored examples. Magrofuoco et al. tested 16 recognizers on 11 gesture sets and concluded that one that suits a certain context of use does not necessarily suit another \cite{magrofuoco}. Such tests start from complete strokes, but a hand in front of a camera does not mark where a stroke begins. Emporio et al. reviewed benchmarks for continuous recognition and found no standard way to evaluate it \cite{emporio}. Slama et al. note that most work classifies segments that were cut in advance, which does not fit real-time use \cite{slama}. Seifi et al. added a step to a radar system that finds the start of a gesture before classifying it \cite{seifi}.
+Magrofuoco et al. tested 16 stroke recognizers on 11 gesture sets and concluded that one that suits a certain context of use does not necessarily suit another \cite{magrofuoco}. Such tests start from complete strokes, but a hand in front of a camera does not mark where a stroke begins. Emporio et al. reviewed benchmarks for continuous recognition and found no standard way to evaluate it \cite{emporio}. Slama et al. note that most work classifies segments that were cut in advance, which does not fit real-time use \cite{slama}. Seifi et al. added a step to a radar system that finds the start of a gesture before classifying it \cite{seifi}.
+
+An object in the hand is another way to control a screen. Lyu and Kristensson combined everyday objects with mid-air gestures. In a study with 12 people, rotating and scaling 3D shapes this way was about as good as the freehand input of a headset \cite{lyu}. We make a similar comparison for shopping tasks and an ordinary webcam.
+
+\subsection{Recognizing Products}
+YOLO detectors are already used in shops, for example at self-checkouts \cite{tan}. A detector knows only the classes it was trained on, so a new product needs new pictures. Networks such as CLIP compare a picture with a written description and avoid this step. Tur et al. tested such networks on 28 retail products and found that they do not tell very similar products apart well enough \cite{tur}. NOVA therefore asks its network only for the kind of device, such as a phone or a mouse, and not for the exact model.
 
 \subsection{Gaze and Context}
 Because people look around all the time, a gaze interface can take a look for a command. This is known as the Midas touch problem \cite{jo}. Webcams add their own limits: Slim et al. found that WebGazer was less accurate than an infrared tracker for short and subtle effects \cite{slim}. NOVA therefore uses gaze only as context, next to time and earlier visits. Mateos and Bellog\'in have reviewed recommender systems that use context in this way \cite{mateos}.
 
 \section{System Design}\label{sec:system}
 \subsection{Goals and an Example Visit}
-NOVA is meant for students and other adults who know shopping websites but may never have used hand gestures. Four rules guided the design. Only a deliberate action confirms: pointing, gaze, expressions and recognized products may highlight or reorder, but they never select or buy. A status badge and a gesture bar show what the camera sees. Each suggestion gives its reason. The keyboard always works as well, for people who cannot or do not want to use gestures.
+NOVA is meant for adults who know shopping websites but may never have used hand gestures. Pointing, gaze, expressions and recognized devices may highlight or reorder products, but only a deliberate action selects or buys one. The page always shows whether the camera sees the hand, and suggestions come with a reason.
 
-In an example visit, Omar opens the store in the evening to replace his headphones. The first page shows the television and the headphones first, with the words ``Relax tonight.'' He opens the headphones with a pinch and turns the 3D model with his hand. On the camera page he holds up his old pair, and NOVA names it. Back on the first page, the phone and the charger head have moved to the front, because they go with headphones. He orders with a pinch. The next day the store suggests a watch that he smiled at. He marks it ``Not for me'' on the history page, and it moves down. Fig.~\ref{fig:screens} shows four of the pages.
+In an example visit, Omar opens the store in the evening to replace his headphones. The first page shows a television and headphones first, with the words ``Relax tonight.'' He opens a pair with a pinch, turns the 3D model with his hand and sees the headphones on his own head. On the way he smiles at a watch. On the camera page he holds up his old pair, and NOVA names it. Back on the first page, phones and chargers have moved to the front, because they go with headphones. He orders with a pinch. The next morning the watch is at the top. He marks it ``Not for me'' on the history page, and it moves down. Fig.~\ref{fig:screens} shows four of the pages.
 
 \begin{figure*}[htbp]
-\centerline{\includegraphics[width=0.8\textwidth]{figures/screens.png}}
-\caption{Four pages of NOVA with example data. Top: choice of style, and a product page with the 3D model. Bottom: the cart, and the history page, where each entry can be changed or removed.}
+\centerline{\includegraphics[width=0.86\textwidth]{figures/screens.png}}
+\caption{Four pages of NOVA with example data. Top: the first page after the shopper showed a pair of headphones, and a product page after a smile. Bottom: the camera page, and the history page, where each entry can be changed or removed.}
 \label{fig:screens}
 \end{figure*}
 
 \subsection{Architecture}
-Fig.~\ref{fig:arch} shows the parts of the web store. Camera processing, Bluetooth, context and logging run as Python services. They exchange JSON messages through a small hub, which passes them to the page over a WebSocket. A service needs to know only the hub and the message format. One service owns the webcam, because several programs cannot reliably read it at the same time.
+Fig.~\ref{fig:arch} shows the parts of the web store. Camera processing, Bluetooth, context and logging run as Python services. They exchange JSON messages through a small hub, which passes them to the page over a WebSocket. A service needs to know only the hub and the message format. One service owns the webcam, because several programs cannot reliably read it at the same time. Each product is a folder with a description, a photo and a 3D model, so a new one needs no code. Stock and orders are kept in a small database.
 
 \begin{figure}[htbp]
 \centerline{\includegraphics[width=0.92\columnwidth]{figures/architecture.pdf}}
@@ -112,7 +117,7 @@ Fig.~\ref{fig:arch} shows the parts of the web store. Camera processing, Bluetoo
 MediaPipe returns 21 points per hand in every picture. Geometric rules turn them into four shapes: open palm, point, pinch and fist. A pinch begins when the gap between thumb and index finger falls below 0.30 of the length from wrist to middle knuckle, and ends only above 0.45, which keeps it from flickering. A fist has to be held for 0.35~s, because a wavering finger can look like a fist for a moment. Pointing moves a cursor smoothed by the One Euro filter. To keep arm movements small, the middle 64\% of the picture's width and 56\% of its height cover the whole screen.
 
 \subsection{Swipes and Circles}\label{sec:strokes}
-When an open palm moves, the program records its path and passes it to DollarPy, a Python implementation of \$P. Templates come from our own recorded clips. Because \$P ignores direction, left and right swipes share one template class and are told apart by the first and last point of the path.
+When an open palm moves, the program records its path and passes it to DollarPy, a Python implementation of the \$P recognizer. Templates come from our own recorded clips. Because \$P ignores direction, left and right swipes share one template class and are told apart by the first and last point of the path.
 
 The program has to find the start and end of a movement by itself. A path starts when the palm exceeds a start speed. It ends when the palm stays below a stop speed for a set time, or when a maximum duration is reached. We changed three things after the tests in Section~\ref{sec:results}:
 \begin{itemize}
@@ -120,7 +125,6 @@ The program has to find the start and end of a movement by itself. A path starts
 \item \textit{Gaps.} A fast hand is blurred and tracking may lose it. The path now survives a loss of up to 0.6~s.
 \item \textit{Pinch guard.} A hand that closes into a pinch also sinks, so the program used to cancel any path at the first sign of a pinch. It now does so only if the palm has travelled less than 0.4 screen widths.
 \end{itemize}
-An opposite swipe that starts within 1.5~s is also ignored, because it is usually the hand coming back.
 
 \begin{table}[htbp]
 \caption{Settings That Find the Start and End of a Movement}
@@ -140,34 +144,31 @@ Maximum duration (s) & 1.4 & 3.2 \\
 \end{table}
 
 \subsection{A Held Object as a Controller}
-As a second technique, the shopper can move a small green object like a joystick: up for the next item, down for the previous one, right to select and left to go back. The program learns the color by comparing the object with everything else in view. It learns the four directions from a short practice, in which the user moves the object several times each way. The object takes control only after it has been seen to move, since a green item hanging on a wall had once switched it on by mistake.
+As a second technique, the shopper moves a small green object like a joystick: up for the next item, down for the previous one, right to select and left to go back. The program learns the color by comparing the object with everything else in view, and it learns the four directions from a short practice. A green item hanging on a wall once took control by mistake. The object now counts only while it moves together with a hand. If the fist hides the hand from MediaPipe, the object first has to travel at least 15\% of the picture.
 
-\subsection{Recognizing Products}
-On the camera page, the shopper holds up a product and NOVA suggests the matching item. YOLO detectors are already used in shops, for example at self-checkouts \cite{tan}. We use a YOLOv8s network trained on the Open Images dataset, which has no class for charger cables. NOVA can therefore be taught the user's own products. It divides the picture into $20\times20$ patches, describes them with the network's inner layers and compares them with patches from short videos of every product and of an empty scene. The \$P recognizer also follows the product, so drawing a circle with it opens its page.
+\subsection{Naming a Device}
+On the camera page, the shopper holds up a device and NOVA says what kind it is. YOLOv8s, trained on Open Images, puts a box around the held thing and follows it. The name comes from CLIP with a ViT-B/16 image encoder. We described each of the 14 kinds with a few phrases such as ``a photo of a smart watch,'' and added phrases for ten other things, such as a cup, and for an empty hand or room. The scores are averaged over 0.85~s. An answer appears only when one kind leads the second one by a fixed margin in three pictures in a row. Until then the page asks the shopper to move the device closer or to turn it. If the store has several products of that kind, the one whose photo looks most like the camera picture comes first. The \$P recognizer also follows the device, so drawing a circle with it opens the product.
 
-\subsection{Augmented Reality on the Hand}
-In the browser, a 3D watch sits on the shopper's wrist or a phone lies in the palm. The direction from wrist to middle knuckle and the direction across the knuckles give the hand's axes, and their cross product shows which side faces the camera. The model follows these axes over the live picture. All nine products are modeled in code and drawn with WebGL.
+\subsection{Augmented Reality}
+In the browser, a watch sits on the shopper's wrist, headphones sit on the head, and smaller devices lie in the open palm at their real size. For the hand, the direction from wrist to middle knuckle and the direction across the knuckles give the axes of the model. For the head we use four points of the face. The 3D models are drawn with WebGL.
 
-\subsection{Augmented Reality on Cards in Unity}\label{sec:unity}
-The second form of augmented reality imitates a shelf in a shop. It is a separate application built with Unity~6 and Vuforia Engine 10.19, and it does not exchange data with the web store. Each product has its own card, like a shelf tag (Fig.~\ref{fig:unity}). When the webcam sees the card, the 3D product stands on it, and a tag with its name, price and specifications floats above it and always turns to face the viewer. Several cards can be in view at once. A further card, drawn as a wooden display platform, has no fixed product: the left and right arrow keys change what stands on it. Dragging with the mouse turns the product that was seen last, and until then it sways slowly so that its front stays visible.
+A separate Unity application imitates a shelf in a shop (Fig.~\ref{fig:unity}). It uses Vuforia Engine and reads the same product folders, but it exchanges no data with the store. When the webcam sees a printed card, the 3D product stands on it below a tag with name, price and specifications. Nine cards show one product each. Eight more stand for the sections of the store, and the arrow keys change the product on them. Vuforia recognizes a picture by its high-contrast corners, so a script fills every card with its own random pattern.
 
-\begin{figure*}[htbp]
-\centerline{\includegraphics[width=0.85\textwidth]{figures/unity.png}}
-\caption{The Unity application seen through the laptop's webcam. The cards are shown on a phone screen, and each 3D product stands on its own card below a tag with name, price and specifications.}
+\begin{figure}[htbp]
+\centerline{\includegraphics[width=\columnwidth]{figures/unity.png}}
+\caption{The Unity application with three product cards and the card of the audio section, shown here in its preview mode without a camera.}
 \label{fig:unity}
-\end{figure*}
-
-Vuforia recognizes a picture by its high-contrast corners, so the look of a card matters. A script fills every product card with its own random pattern of shapes, which makes the cards differ from each other and leaves no large empty area except the label. The platform card uses thick strokes for the wood grain, because fine grain disappears when the picture is reduced in size. The products are built in code here too, and each is scaled to 32\% of the short side of its card and placed with its lowest point on the surface.
-
-The application reads all targets from the Vuforia database when it starts and connects a target to a product by name. Adding a product therefore needs a new card and a product entry, but no change to the scene. We added the tablet in this way. Its card is not in the database; the application makes this target from the card picture when it starts. If no license key or camera is available, the program shows the product on a virtual card, so the models can still be inspected. The license key cost us some time: Vuforia starts before any script in the scene, and with the key set only in a script, the target database did not load. The key has to be in the configuration file.
+\end{figure}
 
 \subsection{Identity, Expression and Gaze}
-A shopper signs in by choosing their phone from the nearby Bluetooth devices, or by face. For faces we use the face\_recognition library, which is built on dlib. Kadam et al. used dlib in the same way to record attendance at exams \cite{kadam}. Only 128 numbers per sample are saved, never a picture.
+A shopper signs in by choosing their phone from the nearby Bluetooth devices, by face, or as a guest. For faces we use the face\_recognition library, which is built on dlib. Kadam et al. used dlib in the same way to record attendance at exams \cite{kadam}. Only 128 numbers per sample are saved, never a picture.
 
-Expressions come from the blendshape scores of MediaPipe, which rate movements such as a raised mouth corner. Ten clinical experts have linked these scores to the action units used in psychology \cite{turrisi}. A smile or frown must last one second before it counts. For gaze, the shopper looks at nine dots, and a ridge regression maps six features of the eyes and head to the screen. Chhimpa et al. built a similar tracker from MediaPipe iris points \cite{chhimpa}. Gaze is off until the shopper turns it on, and the result can be shown as a heatmap.
+Expressions come from the blendshape scores of MediaPipe, which rate movements such as a raised mouth corner. Ten clinical experts have linked these scores to the action units used in psychology \cite{turrisi}. Our first version compared the scores with fixed limits. When one of us frowned at it, nothing happened, because the limit for lowered brows was far above what a frown reached. NOVA now learns the resting face of each person and looks for a rise above it. A smile lights up the button ``Add to cart,'' and a frown brings up two other products. What the shopper thought of a product is decided only when they leave it, from the whole visit. The first page then says, for example, ``You seemed to like'' the product, and a button undoes this. If the product went into the cart, NOVA concludes nothing from the face.
+
+For gaze, the shopper follows a dot to nine places for 12~s, and a ridge regression maps features of the eyes and head to the screen. Chhimpa et al. built a similar tracker from MediaPipe iris points \cite{chhimpa}. A button on the history page turns gaze off, and the result can be shown as a heatmap.
 
 \subsection{Context}
-The context service scores each product and sorts the first page by the total (Table~\ref{tab:context}). The first products carry a short reason, such as ``Goes with your mouse'' in Fig.~\ref{fig:heat}. The history page lists what NOVA remembers, and the shopper can correct an entry, remove it or clear everything. All personal data stay on the laptop, and guests leave no history.
+The context service scores each product and sorts the first page by the total (Table~\ref{tab:context}). The first products carry a short reason. If the shopper smiled at a product, that reason is shown before any other. The history page lists what NOVA remembers, and the shopper can correct an entry, remove it or clear everything. All personal data stay on the laptop, and guests leave no history.
 
 \begin{table}[htbp]
 \caption{Points Given by the Context Service}
@@ -176,28 +177,28 @@ The context service scores each product and sorts the first page by the total (T
 \hline
 \textbf{Situation} & \textbf{Points} \\
 \hline
-Goes with a product shown to the camera in the last 5 min & 20, 14, 8$^{\mathrm{a}}$ \\
+Goes with a device shown to the camera in the last 5 min & 20, 14, 8$^{\mathrm{a}}$ \\
 Goes with the last purchase & 12, 8, 4$^{\mathrm{a}}$ \\
 Shopper smiled at it & 8 \\
 Opened recently, not bought & 7, 6, 5$^{\mathrm{a}}$ \\
 Looked at for 2 s & 5 \\
 Fits the time of day & 4, 3$^{\mathrm{a}}$ \\
 Fits the chosen style & 2 \\
-Marked as disliked & $-8$ \\
-Shown to the camera (already owned) & $-10$ \\
+Same kind as the device shown (already owned) & $-10$ \\
 Already bought & $-15$ \\
+Shopper frowned at it or marked it ``Not for me'' & $-25$ \\
 \hline
-\multicolumn{2}{l}{$^{\mathrm{a}}$First, second and third matching product.}
+\multicolumn{2}{l}{$^{\mathrm{a}}$First, second and third match.}
 \end{tabular}
 \label{tab:context}
 \end{center}
 \end{table}
 
 \section{Datasets}\label{sec:data}
-We recorded our own data, because the program has to work with our cameras and our products. Table~\ref{tab:data} lists the 49 clips, 2,245 pictures in total, all at $640\times480$ pixels.
+We recorded our own data, because the program has to work with our cameras and our products. Table~\ref{tab:data} lists the 49 clips, 2,245 pictures in total, all at $640\times480$ pixels, and the log of the user study.
 
 \begin{table}[htbp]
-\caption{Recorded Clips}
+\caption{Recorded Data}
 \begin{center}
 \begin{tabular}{|l|c|c|c|}
 \hline
@@ -209,35 +210,38 @@ Hand shapes & 12 & 336 & 3.6 \\
 Five products & 10 & 1,174 & 5 \\
 Empty scene & 2 & 235 & 5 \\
 \hline
+User study & \multicolumn{3}{c|}{5 people, 30 tasks, 10 sets of ratings} \\
+\hline
 \end{tabular}
 \label{tab:data}
 \end{center}
 \end{table}
 
-\textit{Gestures.} One of the authors recorded these clips with the laptop's webcam at about 8 pictures per second. There are five clips of each swipe direction and of the circle. The hand shapes are a fist, a pinch, a finger pointing up and a finger pointing at the camera, with three clips each. MediaPipe turns every picture into 21 hand points, and the path of the palm is what the recognizer learns from.
+\textit{Gestures.} One of the authors recorded these clips with the laptop's webcam at about 8 pictures per second. There are five clips of each swipe direction and of the circle. The hand shapes are a fist, a pinch, a finger pointing up and a finger pointing at the camera, with three clips each. MediaPipe turns every picture into 21 hand points, and the path of the palm is what the recognizer learns from (Fig.~\ref{fig:strokes}).
 
-\textit{Products.} A phone camera recorded the mouse, watch, headphones, charger head and charger cable, two clips each, at about 23 pictures per second. Two more clips show the scene without a product. The YOLOv8s network itself was trained on Open Images, and we did not retrain it.
+\textit{Products.} A phone camera recorded a mouse, a watch, headphones, a charger head and a charger cable, two clips each, at about 23 pictures per second. Two more clips show the scene without a product. The store does not learn from these clips; we use them only for testing.
 
 \textit{Held object and gaze.} For the held object, one person practiced the four directions for 14~s each. The gaze data are 848 estimated positions from three rounds with one person.
 
-The set is small, so we tested by leaving one clip out: each clip was recognized by a program that had learned only from the others. The videos show one of us and stay on our laptop.
+\textit{User study.} For every task the store logged the time, the number of actions, the wrong actions and the unrecognized gestures. Participants appear only under a code.
 
-\section{Experiments and Results}\label{sec:results}
-\subsection{Method}
-Fig.~\ref{fig:strokes} shows the paths of the palm. We replayed each gesture clip through the same code that runs in the store. Recorded templates always came from the other clips, never from the one being tested. A clip counts as correct only if the program reports exactly one gesture and it is the right one. Timing was measured on a laptop with an AMD Ryzen 7 4800H processor and 16~GB of memory.
+The videos show one of us and stay on our laptop. YOLOv8s and CLIP are used as published, without further training.
 
 \begin{figure*}[htbp]
-\centerline{\includegraphics[width=\textwidth]{figures/strokes.pdf}}
+\centerline{\includegraphics[width=0.94\textwidth]{figures/strokes.pdf}}
 \caption{Palm paths of the 25 recorded clips, in screen widths and heights. Dots mark the start and dashed lines the edge of the screen. One clip recorded as a circle is a nearly straight line.}
 \label{fig:strokes}
 \end{figure*}
 
+\section{Experiments and Results}\label{sec:results}
+We replayed the clips through the same code that runs in the store. For gestures we left one clip out at a time: templates always came from the other clips, never from the one being tested. Timing was measured on a laptop with an AMD Ryzen 7 4800H processor and 16~GB of memory.
+
 \subsection{Swipes and Circles}
 We first gave the recognizer paths that had already been cut out of the clips. It labelled 21 of 24 correctly; the remaining clip, a circle, yielded no usable path. Judged by this test alone, the recognizer seemed ready.
 
-The full program did much worse. With the first timing settings, and with the other two changes already in place, it recognized 5 of 25 clips. With none of the changes it recognized 3. With the first timing settings it reported nothing at all in 16 of the 20 swipe clips. The speeds explain most of this: in 15 of the 20, the palm never reached the start speed of 1.1 screen widths per second. The stop time of 0.08~s was also shorter than the 0.13~s between two pictures, so two slow pictures in a row were enough to cut a movement short.
+The full program did much worse. A clip counts as correct only if the program reports exactly one gesture and it is the right one. With the first timing settings, and with the other two changes already in place, it recognized 5 of 25 clips. The speeds explain most of this: in 15 of the 20 swipes, the palm never reached the start speed of 1.1 screen widths per second. The stop time of 0.08~s was also shorter than the 0.13~s between two pictures, so two slow pictures in a row were enough to cut a movement short.
 
-The final version recognized 21 of 25 clips (84\%, 95\% Wilson interval 65\% to 94\%). Table~\ref{tab:ablation} shows the effect of undoing one change at a time. The timing settings matter most. Without gap tolerance two circles are lost. With the strict pinch guard two downward swipes are lost, because a hand that moves down resembles a hand that closes.
+The final version recognized 21 of 25 clips (84\%, 95\% Wilson interval 65\% to 94\%). Table~\ref{tab:ablation} shows the effect of undoing one change at a time. The timing settings matter most. Without gap tolerance two circles are lost. With the strict pinch guard two downward swipes are lost, because a hand that moves down resembles a hand that closes. Circles remain weak at 3 of 5. One of the two misses is the clip in Fig.~\ref{fig:strokes} that contains almost no circle; we kept it because a real user may also make such a movement.
 
 \begin{table}[htbp]
 \caption{Correct Clips With Parts of the Program Changed Back}
@@ -251,102 +255,106 @@ Final version & 18 & 3 & 21 \\
 First timing settings & 3 & 2 & 5 \\
 No tolerance for gaps & 18 & 1 & 19 \\
 Strict pinch guard & 16 & 3 & 19 \\
-All three changed back$^{\mathrm{a}}$ & 3 & 0 & 3 \\
+All three changed back & 3 & 1 & 4 \\
 \hline
-\multicolumn{4}{l}{$^{\mathrm{a}}$Also without three circle templates drawn in code.}
 \end{tabular}
 \label{tab:ablation}
 \end{center}
 \end{table}
 
-Circles remain weak at 3 of 5. One of the two misses is the clip in Fig.~\ref{fig:strokes} that contains almost no circle; we kept it because a real user may also make such a movement. Processing one picture, including hand tracking, took 12.4~ms at the median and 29.5~ms at the 95th percentile. Classifying a finished path took 137~ms at the median.
+\subsection{Hand Shapes, Held Object and Expressions}
+Each of the 12 hand-shape clips starts with an open palm and then shows one shape. Every fist and every pinch triggered its action exactly once, and the six pointing clips triggered none.
 
-\subsection{Hand Shapes}
-Each of the 12 hand-shape clips starts with an open palm and then shows one shape. The program reached the intended shape in all of them. Every fist and every pinch triggered its action exactly once, and the six pointing clips triggered none.
+For the held object, the program learned the directions from one half of each practice recording and was tested on the other half, then the halves were swapped. It reported 24 moves, all in the right direction. We also replayed all 49 clips, in which the object does not appear, and it never took control.
 
-\subsection{Held Object}
-One person practiced each direction for 14~s. After learning from these paths, the program reported 23 moves, every one in the direction being practiced. When it learned from one half of each recording and was tested on the other, it reported 23 correct moves and one wrong move. We also replayed 53 clips in which the object does not appear, and the program switched to object control by mistake in two of them.
+A face is visible in 188 of the pictures we sampled from the clips. The person was busy with the hand and neither smiled nor frowned on purpose, and the program reported neither. We have no labelled smiles or frowns, so we cannot say how many it misses.
 
-\subsection{Products}
-For five taught products and the empty scene we had two clips each. Each clip was tested against a model learned from the other eleven (Table~\ref{tab:products}). Nine of the ten product clips were named correctly, as were 210 of their 239 single pictures (88\%). Both empty scenes were taken for a product. In each of these two tests only one clip of an empty scene was left to learn from, which may be too little to show the program what the absence of a product looks like.
-
-The errors were uneven. The headphones were taken for the cable in 11 pictures and for the mouse in 9, while the mouse and the charger head were never confused with anything.
-
-We also ran the pretrained network alone on the same pictures, with the store's score limit of 0.20. It named 3 of 239 correctly, all of them the watch, and often took the mouse for a phone (29 of 47 pictures). It has no class for the cable. With one or two clips per product to learn from, the program named 210 of the same 239 pictures correctly.
+\subsection{Naming a Device}
+We tested every fifth picture of the ten product clips and the two empty scenes, 286 pictures in total. Table~\ref{tab:products} compares three methods on the same pictures: CLIP, which the store uses now; our earlier method, which compared YOLO's inner features with clips of our own products; and the class names that YOLOv8s gives without help.
 
 \begin{table}[htbp]
-\caption{Product Recognition, Tested on Clips Left Out of Learning}
+\caption{Pictures Named Correctly by Three Methods}
 \begin{center}
 \begin{tabular}{|l|c|c|c|}
 \hline
-\textbf{Content} & \textbf{Clips} & \textbf{Pictures} & \textbf{Pictures,} \\
- & \textbf{correct} & \textbf{correct} & \textbf{YOLO alone} \\
+\textbf{Content} & \textbf{CLIP} & \textbf{Taught with} & \textbf{YOLO} \\
+ & \textbf{(now)} & \textbf{our clips}$^{\mathrm{a}}$ & \textbf{alone} \\
 \hline
-Mouse & 2 of 2 & 47 of 47 & 0 of 47 \\
-Watch & 2 of 2 & 42 of 47 & 3 of 47 \\
-Headphones & 1 of 2 & 25 of 48 & 0 of 48 \\
-Charger head & 2 of 2 & 48 of 48 & 0 of 48 \\
-Charger cable & 2 of 2 & 48 of 49 & no class \\
-Empty scene & 0 of 2 & 10 of 47 & 7 of 47 \\
+Mouse (47) & 47 & 47 & 0 \\
+Watch (47) & 33 & 42 & 3 \\
+Headphones (48) & 36 & 25 & 0 \\
+Charger head (48) & 45 & 48 & 0 \\
+Charger cable (49) & 49 & 48 & no class \\
 \hline
+All products (239) & 210 & 210 & 3 \\
+Empty scene (47) & 41 & 10 & 7 \\
+\hline
+\multicolumn{4}{l}{$^{\mathrm{a}}$Learned from the other 11 clips.}
 \end{tabular}
 \label{tab:products}
 \end{center}
 \end{table}
 
+CLIP and the taught method happened to name the same number of product pictures correctly, 210 of 239 (88\%). The taught method, however, had learned from clips of these very devices and still took most empty pictures for a product. CLIP had not been trained on our devices and was right for 41 of the 47 empty pictures. Its most common mistake was to take the headphones or the watch for a mouse.
+
+The shopper does not see these single guesses. With the averaging and the required lead, the first answer was right in all 12 clips and came after 0.83 to 0.90~s of video. Over the whole clips, 6 of 199 answers were wrong. We chose the averaging time and the lead while testing with the same devices, so other devices may do worse.
+
 \subsection{Gaze}
-One of the authors first used the gaze tracker in a wide browser window for 68~s, after a calibration that reported a root mean square error of 23\% of the window. Fig.~\ref{fig:heat} shows the heatmap. A product card covers only about 15\% of the width of that window, so viewing times for single products cannot be trusted. Part of the recorded gaze even lies to the left of all products.
+We measured gaze with an earlier version of the calibration, in a window of $926\times682$ pixels with one author. Each of three rounds began with a new calibration. The person then looked at eight dots in new positions, and after that at each of eight products, marked with a frame in random order. We left out the first 0.8~s of each, while the eyes and the smoothing catch up.
 
-\begin{figure}[htbp]
-\centerline{\includegraphics[width=\columnwidth]{figures/heatmap.png}}
-\caption{Gaze heatmap of the first page, recorded from one author in 68~s when the store had eight products. Blue marks short and red long viewing. The yellow ring is the gaze position estimated when the picture was taken.}
-\label{fig:heat}
-\end{figure}
+At the new dots, the root mean square error was between 6\% and 13\% of the window. For products, only 125 of 305 samples (41\%) lay on the marked one, where guessing would give about 13\%. In the third round the estimates were 4\% of the window height too low during the dots and 29\% too low during the products a few seconds later, which is almost a whole row of products. A small movement of the head is the most likely reason, but we did not measure it. The present version uses more features of the eyes and head. We have not repeated the test with it.
 
-We then ran a stricter test with the same person in a window of $926\times682$ pixels. Each of three rounds began with a new calibration. The person then looked at eight dots in positions that the calibration had not used, and after that at each of the eight products the store had at that time, marked with a frame in random order. We left out the first 0.8~s of each, while the eyes and the smoothing catch up.
+\subsection{User Study: Hand and Held Object}
+\textit{Method.} Five people took part. Each used both techniques, and the order alternated from person to person: three began with the hand and two with the object. Before each technique the participant practiced for about a minute. Then came three tasks: open a named product (T1), go back and open another one (T2), and add it to the cart and place the order (T3). The second technique used different products at the same distance from the first card. Only the technique being tested worked. A task ended when the store saw it done; after 90~s it would have counted as failed. A wrong action was a page that the task did not need. After each technique the participant rated satisfaction, engagement and ease of use from 1 to 7. We compared the techniques with a one-way repeated measures ANOVA.
 
-At the new dots the error was between 6\% and 13\% of the window (Table~\ref{tab:gaze}). For products, only 125 of 305 samples (41\%) lay on the marked one, where guessing would give about 13\%.
+\textit{Results.} All 30 tasks were completed. Table~\ref{tab:study} shows the means. The object was 2.3~s faster per task and led to fewer wrong actions, while the hand received higher ratings. None of the differences was significant. The largest effect was in ease of use, $F(1,4)=5.00$, $p=.089$, $\eta_p^2=.56$: everybody gave the hand 7 of 7, and three people gave the object less.
 
 \begin{table}[htbp]
-\caption{Gaze Accuracy in Three Rounds, One Person}
+\caption{User Study: Mean (Standard Deviation) of Five People}
 \begin{center}
-\begin{tabular}{|c|c|c|c|}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{|l|c|c|c|c|c|}
 \hline
-\textbf{Round} & \textbf{Calibration} & \textbf{Error at} & \textbf{Samples on} \\
- & \textbf{error (\%)} & \textbf{new dots (\%)} & \textbf{marked product} \\
+\textbf{Measure} & \textbf{Hand} & \textbf{Object} & $\boldsymbol{F(1,4)}$ & $\boldsymbol{p}$ & $\boldsymbol{\eta_p^2}$ \\
 \hline
-1 & 11.5 & 13.4 & 46 of 102 \\
-2 & 7.5 & 5.9 & 68 of 102 \\
-3 & 7.5 & 7.8 & 11 of 101 \\
+Time per task (s) & 13.3 (9.5) & 11.0 (3.3) & 0.18 & .695 & .04 \\
+Wrong actions & 2.8 (3.4) & 0.6 (0.5) & 1.54 & .282 & .28 \\
+Satisfaction & 7.0 (0.0) & 6.8 (0.4) & 1.00 & .374 & .20 \\
+Engagement & 7.0 (0.0) & 6.6 (0.9) & 1.00 & .374 & .20 \\
+Ease of use & 7.0 (0.0) & 6.0 (1.0) & 5.00 & .089 & .56 \\
 \hline
-\multicolumn{4}{l}{Errors are root mean square distances as shares of the window.}
 \end{tabular}
-\label{tab:gaze}
+\label{tab:study}
 \end{center}
 \end{table}
 
-Round 3 shows that a good calibration does not last. During the dots, the estimates were on average 4\% of the window height too low. During the products a few seconds later, they were 29\% too low, which is almost a whole row of products. A small movement of the head is the most likely reason, but we did not measure it. The tracker of Chhimpa et al. corrects for changes in posture while it runs \cite{chhimpa}, and NOVA needs something similar.
+The participants fell into two groups (Fig.~\ref{fig:study}). P1, P2 and P3 were faster by hand; P1 needed 3.8~s per task by hand and 12.5~s with the object. P4 and P5 were the other way round, with 21.6 and 24.7~s by hand and 8.5 and 7.2~s with the object. The same two people made 13 of the 14 wrong actions by hand and none with the object. The order does not explain this. P4 began with the object and P5 with the hand, and over all participants the first technique took 11.9~s per task and the second 12.4~s.
 
-\subsection{Response Time}
-During the gaze test, the gesture service sent 15 messages per second without a visible drop over five minutes, with no hand in view. The context service answered 40 changes to the history after 15~ms at the median and 29~ms at most. The connections between the parts therefore add little delay.
+\begin{figure}[htbp]
+\centerline{\includegraphics[width=\columnwidth]{figures/study.pdf}}
+\caption{Time per task and wrong actions of each participant. Solid blue lines: better by hand. Dashed orange lines: better with the object. Dotted gray line: no difference.}
+\label{fig:study}
+\end{figure}
 
-\subsection{Cards for the Unity Application}
-We checked the cards with a script that reduces each card to 320 pixels in width, counts its corners and tests whether they cover the whole card. The nine product cards have between 1,693 and 1,821 corners, spread over 93\% to 100\% of a grid of 54 cells. The platform card has 2,117. The card of pebbles used in our course, which served as reference, has 3,870. All targets in the database loaded when the application started. In a first trial with the webcam, the phone, laptop, charger head and charger cable cards were each recognized and showed the right product, although the cards were displayed on a phone screen and seen at a flat angle (Fig.~\ref{fig:unity}). The trial also revealed a flaw: when a card is close to the camera, the help panel in the corner covers part of the price tag. We have not yet tried the other cards or measured at which distances and angles they are tracked.
+The techniques also slow down at different tasks. By hand, T1 took 8.8~s on average and T3 took 16.1~s. With the object the times were 10.3~s and 10.2~s, because it visits items one after the other and T1 already needs several steps.
 
-\subsection{Usability Inspection and Open Measurements}
-A draft heuristic inspection of the web store lists 12 problems. The most serious is that a visitor without a Bluetooth phone is not told how to continue as a guest. Others are that eye tracking cannot be switched off again, that the gesture guide is incomplete, and that removing an item cannot be undone. The list comes from a single review. Talero-Sarmiento et al. describe a way to weight the heuristics by importance \cite{talero}. We have no accuracy figures for face sign-in, expressions or the try-on.
+\subsection{Speed of the System}
+Finding the hand in one picture took 11.9~ms at the median and 17.7~ms at the 95th percentile. CLIP needed 105~ms per picture and YOLO 138~ms. Both run in threads of their own, so the live picture does not wait for them. The 17 cards of the Unity application have between 1,687 and 1,843 corners. In a first trial with the webcam, the four cards we tried were recognized from a phone screen. We have not measured at which distances and angles the cards are tracked.
+
+\subsection{Usability Inspection}
+We compared every page with Nielsen's ten heuristics and found 11 problems. The most serious one is that an ordinary movement of the open hand can be read as a gesture. In two extra clips of such movements, the program reported one circle and one unrecognized gesture. The gesture guide does not mention the circle, and there is no switch that stops the reading of expressions.
 
 \section{Discussion}
-When swipes failed, we first suspected the samples and recorded them again. The measurements show that the recognizer had worked all along. Anyone who tests a path recognizer on pre-cut samples should also run complete recordings through the finished program, because the two results can be as far apart as 21 of 24 and 5 of 25. The picture rate belongs in such a test too: a stop time that suits 30 pictures per second falls between two pictures at 8. This agrees with the call by Emporio et al. for tests that reflect real conditions of use \cite{emporio}.
+The study does not show that one technique is better, and with five people it could have found only a very large difference. It does show how much people differ. Pointing goes straight to a product, so a person whose hand is tracked well needs very few actions; two participants finished all three tasks with six. When the cursor or a gesture goes wrong, each correction costs time. The object cannot jump, but it has only four moves, and nobody was slow with it: the five means lie between 7 and 16~s. A store like NOVA should offer both and could suggest the object to a visitor who keeps opening the wrong pages. The ratings do not follow the measurements. P4 and P5 rated the hand 7 of 7 although it took them about three times as long.
 
-The held object had a longer history than its final form suggests. Our first idea was that any product in the hand could steer the store, but the program often saw an object in an empty hand. We settled on one object with a distinctive color. Face recognition caused another problem, because it slowed down hand tracking in the same Python process. It now runs in a process of its own.
+When swipes failed during development, we first suspected the samples and recorded them again. The measurements show that the recognizer had worked all along. Anyone who tests a path recognizer on pre-cut samples should also run complete recordings through the finished program, because the two results can be as far apart as 21 of 24 and 5 of 25. The picture rate belongs in such a test too: a stop time that suits 30 pictures per second falls between two pictures at 8. This agrees with the call by Emporio et al. for tests that reflect real conditions of use \cite{emporio}.
 
-The two forms of augmented reality suit different situations. On the hand, the product needs no preparation and its size can be judged against the body, but only the watch and the phone make sense there. There is a card for each of the nine products, and several can be used at a time, but somebody has to print them or show them on a second screen. Since the Unity application is separate, a product seen on a card cannot yet be added to the cart.
+For devices, CLIP did as well as the method we had taught and made the store easier to extend, since a new kind needs a few phrases and no video. We ask it for kinds and not for models, because Tur et al. found that similar products are hard to tell apart \cite{tur}.
 
-The evaluation has clear limits. The gesture recordings and the gaze sessions each come from one person. The timing settings were fitted to the same 25 clips on which we report 21 correct, so new users will probably do worse. The lower start speed may also cause false gestures: in two extra clips of ordinary hand movement, the program reported one circle and one unrecognized gesture. Next, we plan to record several people, correct the gaze estimate while it is in use, add empty scenes to the product videos and measure how well the cards are tracked.
+Five people are few, and we did not record their age or their experience with gestures. The gesture recordings and the gaze sessions each come from one person. The timing settings were fitted to the same 25 clips on which we report 21 correct, so new users will probably do worse. We have no accuracy figures for face sign-in, the try-on or real smiles and frowns. Next, we plan to repeat the comparison with more people, record gestures from several hands, and test the new gaze calibration.
 
 \section{Conclusion}
-NOVA runs gestures, product recognition, virtual try-on and context-based suggestions on one laptop with ordinary cameras, and a companion Unity application puts the same products on printed cards. The hard part was finding where a gesture begins and ends. Correcting that raised recognition from 3 to 21 of 25 recorded clips, while the recognition algorithm stayed the same. Circles, empty scenes, the precision of gaze and other people's hands are still open problems. Teaching the product detector with a few seconds of video was enough to make it usable for our own products.
+NOVA runs gestures, device recognition, virtual try-on, expressions and context-based suggestions on one laptop with ordinary cameras. Better timing raised recognition from 5 to 21 of 25 recorded clips while the recognition algorithm stayed the same. A network that had not been trained on our devices named the right kind first in every product clip. Five people finished every shopping task with both the hand and the held object, and since neither was better for everybody, the store keeps both. Circles, the precision of gaze and ordinary movements that look like gestures are still open problems.
 
 \begin{thebibliography}{00}
 \bibitem{uhlendorf} K. Uhlendorf-Leo, S. Uhrich, and F. V\"olckner, ``Getting hands on(line)? A meta-analysis of the effectiveness of extended realities in online retailing,'' Int. J. Res. Mark., vol. 43, no. 4, pp. 1206--1227, 2026, doi: 10.1016/j.ijresmar.2026.04.003.
@@ -359,14 +367,15 @@ NOVA runs gestures, product recognition, virtual try-on and context-based sugges
 \bibitem{emporio} M. Emporio, A. Ghasemaghaei, J. J. Laviola, and A. Giachetti, ``Continuous hand gesture recognition: benchmarks and methods,'' Comput. Vis. Image Underst., vol. 259, art. no. 104435, 2025, doi: 10.1016/j.cviu.2025.104435.
 \bibitem{slama} R. Slama, W. Rabah, and H. Wannous, ``Online hand gesture recognition using continual graph transformers,'' 2025, arXiv:2502.14939.
 \bibitem{seifi} S. Seifi, J. Ott, C. Carbonelli, L. Servadei, and R. Wille, ``Interpretable hand gesture recognition: a rule-based framework for radar-based gesture onset detection and classification,'' Int. J. Microw. Wirel. Technol., vol. 17, no. 9, pp. 1629--1641, 2025, doi: 10.1017/s1759078725102535.
+\bibitem{lyu} Z. Lyu and P. O. Kristensson, ``Objestures: everyday objects meet mid-air gestures for expressive interaction,'' in Proc. CHI Conf. Human Factors in Computing Systems, 2026, doi: 10.1145/3772318.3791742.
+\bibitem{tan} L. Tan, S. Liu, J. Gao, X. Liu, L. Chu, and H. Jiang, ``Enhanced self-checkout system for retail based on improved YOLOv10,'' J. Imaging, vol. 10, no. 10, art. no. 248, 2024, doi: 10.3390/jimaging10100248.
+\bibitem{tur} A. O. Tur et al., ``Exploring fine-grained retail product discrimination with zero-shot object classification using vision-language models,'' 2024, arXiv:2409.14963.
 \bibitem{jo} T. Jo, H. J. Lee, S. Chun, and I.-K. Lee, ``Manual-free gaze interaction via Bayesian-based implicit intention prediction,'' IEEE Trans. Vis. Comput. Graph., vol. 31, no. 12, pp. 10789--10800, 2025, doi: 10.1109/tvcg.2025.3615198.
 \bibitem{slim} M. S. Slim, M. Kandel, A. Yacovone, and J. Snedeker, ``Webcams as windows to the mind? A direct comparison between in-lab and web-based eye-tracking methods,'' Open Mind, vol. 8, pp. 1369--1424, 2024, doi: 10.1162/opmi\_a\_00171.
 \bibitem{mateos} P. Mateos and A. Bellog\'in, ``A systematic literature review of recent advances on context-aware recommender systems,'' Artif. Intell. Rev., vol. 58, no. 1, art. no. 20, 2024, doi: 10.1007/s10462-024-10939-4.
-\bibitem{tan} L. Tan, S. Liu, J. Gao, X. Liu, L. Chu, and H. Jiang, ``Enhanced self-checkout system for retail based on improved YOLOv10,'' J. Imaging, vol. 10, no. 10, art. no. 248, 2024, doi: 10.3390/jimaging10100248.
 \bibitem{kadam} A. Kadam, R. Chaudhari, P. Hankare, and H. Ahire, ``Face recognition and authentication using DLIB for examination attendance system,'' Int. J. Multidiscip. Res., vol. 6, no. 5, art. no. 29251, 2024, doi: 10.36948/ijfmr.2024.v06i05.29251.
 \bibitem{turrisi} R. Turrisi et al., ``Blendshape features meet action units: a clinical mapping for enhancing facial expression analysis,'' Comput. Hum. Behav. Rep., vol. 22, art. no. 101125, 2026, doi: 10.1016/j.chbr.2026.101125.
 \bibitem{chhimpa} G. R. Chhimpa, A. Kumar, S. Garhwal, Dhiraj, F. Khan, and Y.-K. Moon, ``Revolutionizing gaze-based human--computer interaction using iris tracking: a webcam-based low-cost approach with calibration, regression and real-time re-calibration,'' IEEE Access, vol. 12, pp. 168256--168269, 2024, doi: 10.1109/access.2024.3498441.
-\bibitem{talero} L. Talero-Sarmiento, M. Gonzalez-Capdevila, A. Granollers, H. Lamos-Diaz, and K. Pistili-Rodrigues, ``Towards a refined heuristic evaluation: incorporating hierarchical analysis for weighted usability assessment,'' Big Data Cogn. Comput., vol. 8, no. 6, art. no. 69, 2024, doi: 10.3390/bdcc8060069.
 \end{thebibliography}
 
 \end{document}
