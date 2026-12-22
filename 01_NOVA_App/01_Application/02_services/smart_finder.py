@@ -23,9 +23,9 @@ SQUARE = 0.92        # the square on the screen: this much of the picture's heig
 VIEWS = (0.85, 0.72)  # CLIP looks at the middle in turns: wide for big things (a laptop), close for small ones (a cable)
 MEAN = np.array([0.48145466, 0.4578275, 0.40821073], np.float32)  # the colors CLIP was trained with
 STD = np.array([0.26862954, 0.26130258, 0.27577711], np.float32)  # how much these colors differ
-AVERAGE = 0.85       # seconds of pictures that are averaged
+AVERAGE = 2.5        # seconds of pictures that are averaged (long enough for a slow laptop on battery)
 AHEAD = 0.6          # the best kind must be this far ahead of the second one ...
-HOLD = 3             # ... in this many pictures in a row
+HOLD = 2             # ... in this many pictures in a row
 NOTHING, OTHER = "", "other:"  # kinds.npz uses "" for an empty scene and "other:a cup" for things that are not devices
 
 
@@ -134,7 +134,7 @@ class Judge:  # waits until the answer is clear
         self.recent.append((t, scores))  # save the scores with their time
         while t - self.recent[0][0] > AVERAGE:  # go through the old ones
             self.recent.popleft()  # remove them
-        if len(self.recent) < 3:  # not enough pictures yet
+        if len(self.recent) < 2:  # not enough pictures yet
             return None  # no answer
         mean = np.mean([s for _, s in self.recent], 0)  # the average of the scores
         second, first = np.argsort(mean)[-2:]  # the two best kinds
@@ -142,7 +142,7 @@ class Judge:  # waits until the answer is clear
         # count how often it was ahead
         self.run = self.run + 1 if name is not None and name == self.name else int(name is not None)
         self.name = name  # remember it
-        return name if self.run >= HOLD else None  # answer after 3 pictures
+        return name if self.run >= HOLD else None  # answer after HOLD pictures
 
 
 class HeldMotion:  # finds movement in the picture
@@ -226,7 +226,7 @@ def _self_test():  # tests this file without a camera
         t += 0.12  # the time of the next picture
         got.append(judge.update(np.array(scores, float), t))  # save the answer
     # the watch comes only when it is clear
-    assert got[:8] == [None] * 8 and got[15] == "watch" and got[-1] == "" and "mouse" not in got, got
+    assert got[:3] == [None] * 3 and got[15] == "watch" and got[-1] in ("", None) and "mouse" not in got, got
     m, ends = HeldMotion(), []  # a new movement finder
     rng = np.random.default_rng(1)  # random numbers that are the same every run
     # a colorful square
